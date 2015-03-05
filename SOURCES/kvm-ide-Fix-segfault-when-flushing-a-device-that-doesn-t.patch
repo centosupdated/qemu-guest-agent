@@ -1,0 +1,82 @@
+From 389fd0b05094897e4c6553f1213182e90d5f2d29 Mon Sep 17 00:00:00 2001
+From: Kevin Wolf <kwolf@redhat.com>
+Date: Wed, 10 Sep 2014 11:34:53 +0200
+Subject: [PATCH 13/32] ide: Fix segfault when flushing a device that doesn't
+ exist
+
+Message-id: <1410348893-19194-1-git-send-email-kwolf@redhat.com>
+Patchwork-id: 60956
+O-Subject: [RHEV-7.1 qemu-kvm-rhev PATCH] ide: Fix segfault when flushing a device that doesn't exist
+Bugzilla: 1140145
+RH-Acked-by: Fam Zheng <famz@redhat.com>
+RH-Acked-by: Max Reitz <mreitz@redhat.com>
+RH-Acked-by: Stefan Hajnoczi <stefanha@redhat.com>
+
+Signed-off-by: Kevin Wolf <kwolf@redhat.com>
+Signed-off-by: Stefan Hajnoczi <stefanha@redhat.com>
+(cherry picked from commit f7f3ff1da0c451befc8d32f977f9c352d1303f40)
+
+Conflicts:
+	tests/ide-test.c
+
+Conflicts only in the context because we don't have the functions
+that were introduced by commit 14a92e5f ('ide-test: add test for
+werror=stop').
+
+Signed-off-by: Kevin Wolf <kwolf@redhat.com>
+Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
+---
+ hw/ide/core.c    |  4 +++-
+ tests/ide-test.c | 14 ++++++++++++++
+ 2 files changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/hw/ide/core.c b/hw/ide/core.c
+index db191a6..180ded8 100644
+--- a/hw/ide/core.c
++++ b/hw/ide/core.c
+@@ -838,7 +838,9 @@ static void ide_flush_cb(void *opaque, int ret)
+         }
+     }
+ 
+-    bdrv_acct_done(s->bs, &s->acct);
++    if (s->bs) {
++        bdrv_acct_done(s->bs, &s->acct);
++    }
+     s->status = READY_STAT | SEEK_STAT;
+     ide_async_cmd_done(s);
+     ide_set_irq(s->bus);
+diff --git a/tests/ide-test.c b/tests/ide-test.c
+index 4a0d97f..a6d7292 100644
+--- a/tests/ide-test.c
++++ b/tests/ide-test.c
+@@ -489,6 +489,19 @@ static void test_flush(void)
+     ide_test_quit();
+ }
+ 
++static void test_flush_nodev(void)
++{
++    ide_test_start("");
++
++    /* FLUSH CACHE command on device 0*/
++    outb(IDE_BASE + reg_device, 0);
++    outb(IDE_BASE + reg_command, CMD_FLUSH_CACHE);
++
++    /* Just testing that qemu doesn't crash... */
++
++    ide_test_quit();
++}
++
+ int main(int argc, char **argv)
+ {
+     const char *arch = qtest_get_arch();
+@@ -521,6 +534,7 @@ int main(int argc, char **argv)
+     qtest_add_func("/ide/bmdma/teardown", test_bmdma_teardown);
+ 
+     qtest_add_func("/ide/flush", test_flush);
++    qtest_add_func("/ide/flush_nodev", test_flush_nodev);
+ 
+     ret = g_test_run();
+ 
+-- 
+1.8.3.1
+

@@ -1,0 +1,178 @@
+From 5f9e8c46b9438e9290f65d21c7db0c789639fe84 Mon Sep 17 00:00:00 2001
+From: Max Reitz <mreitz@redhat.com>
+Date: Wed, 18 Sep 2013 10:31:44 +0200
+Subject: qemu-iotests: Remove lsi53c895a tests from 051
+
+Message-id: <1379499002-5231-7-git-send-email-mreitz@redhat.com>
+Patchwork-id: 54437
+O-Subject: [RHEL-7.0 qemu-kvm PATCH 6/6] qemu-iotests: Remove lsi53c895a tests from 051
+Bugzilla: 1006959
+RH-Acked-by: Markus Armbruster <armbru@redhat.com>
+RH-Acked-by: Fam Zheng <famz@redhat.com>
+RH-Acked-by: Kevin Wolf <kwolf@redhat.com>
+
+BZ: 1006959
+Upstream: N/A, RHEL-only
+
+LSI SCSI is disabled in RHEL7, the corresponding checks in 051 are
+therefore bound to fail. This patch removes these checks and their
+expected output from test 051.
+
+Signed-off-by: Max Reitz <mreitz@redhat.com>
+
+diff --git a/tests/qemu-iotests/051 b/tests/qemu-iotests/051
+index a41334e..5357374 100755
+--- a/tests/qemu-iotests/051
++++ b/tests/qemu-iotests/051
+@@ -131,19 +131,19 @@ echo
+ 
+ run_qemu -drive if=floppy
+ run_qemu -drive if=ide,media=cdrom
+-run_qemu -drive if=scsi,media=cdrom
++#run_qemu -drive if=scsi,media=cdrom
+ 
+ run_qemu -drive if=ide
+ run_qemu -drive if=virtio
+-run_qemu -drive if=scsi
++#run_qemu -drive if=scsi
+ 
+ run_qemu -drive if=none,id=disk -device ide-cd,drive=disk
+-run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-cd,drive=disk
++#run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-cd,drive=disk
+ 
+ run_qemu -drive if=none,id=disk -device ide-drive,drive=disk
+ run_qemu -drive if=none,id=disk -device ide-hd,drive=disk
+-run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-disk,drive=disk
+-run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-hd,drive=disk
++#run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-disk,drive=disk
++#run_qemu -drive if=none,id=disk -device lsi53c895a -device scsi-hd,drive=disk
+ 
+ echo
+ echo === Read-only ===
+@@ -151,19 +151,19 @@ echo
+ 
+ run_qemu -drive file="$TEST_IMG",if=floppy,readonly=on
+ run_qemu -drive file="$TEST_IMG",if=ide,media=cdrom,readonly=on
+-run_qemu -drive file="$TEST_IMG",if=scsi,media=cdrom,readonly=on
++#run_qemu -drive file="$TEST_IMG",if=scsi,media=cdrom,readonly=on
+ 
+ run_qemu -drive file="$TEST_IMG",if=ide,readonly=on
+ run_qemu -drive file="$TEST_IMG",if=virtio,readonly=on
+-run_qemu -drive file="$TEST_IMG",if=scsi,readonly=on
++#run_qemu -drive file="$TEST_IMG",if=scsi,readonly=on
+ 
+ run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device ide-cd,drive=disk
+-run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-cd,drive=disk
++#run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-cd,drive=disk
+ 
+ run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device ide-drive,drive=disk
+ run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device ide-hd,drive=disk
+-run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-disk,drive=disk
+-run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-hd,drive=disk
++#run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-disk,drive=disk
++#run_qemu -drive file="$TEST_IMG",if=none,id=disk,readonly=on -device lsi53c895a -device scsi-hd,drive=disk
+ 
+ echo
+ echo === Cache modes ===
+diff --git a/tests/qemu-iotests/051.out b/tests/qemu-iotests/051.out
+index d7b0f50..3ea7998 100644
+--- a/tests/qemu-iotests/051.out
++++ b/tests/qemu-iotests/051.out
+@@ -104,10 +104,6 @@ Testing: -drive if=ide,media=cdrom
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+ 
+-Testing: -drive if=scsi,media=cdrom
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+ Testing: -drive if=ide
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) QEMU_PROG: Device needs media, but drive is empty
+@@ -120,20 +116,10 @@ QEMU X.Y.Z monitor - type 'help' for more information
+ QEMU_PROG: -drive if=virtio: Device initialization failed.
+ QEMU_PROG: -drive if=virtio: Device 'virtio-blk-pci' could not be initialized
+ 
+-Testing: -drive if=scsi
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) QEMU_PROG: -drive if=scsi: Device needs media, but drive is empty
+-QEMU_PROG: Device initialization failed.
+-QEMU_PROG: Initialization of device lsi53c895a failed
+-
+ Testing: -drive if=none,id=disk -device ide-cd,drive=disk
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+ 
+-Testing: -drive if=none,id=disk -device lsi53c895a -device scsi-cd,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+ Testing: -drive if=none,id=disk -device ide-drive,drive=disk
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) QEMU_PROG: -device ide-drive,drive=disk: Device needs media, but drive is empty
+@@ -146,19 +132,6 @@ QEMU X.Y.Z monitor - type 'help' for more information
+ QEMU_PROG: -device ide-hd,drive=disk: Device initialization failed.
+ QEMU_PROG: -device ide-hd,drive=disk: Device 'ide-hd' could not be initialized
+ 
+-Testing: -drive if=none,id=disk -device lsi53c895a -device scsi-disk,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) QEMU_PROG: -device scsi-disk,drive=disk: Device needs media, but drive is empty
+-QEMU_PROG: -device scsi-disk,drive=disk: Device initialization failed.
+-QEMU_PROG: -device scsi-disk,drive=disk: Device 'scsi-disk' could not be initialized
+-
+-Testing: -drive if=none,id=disk -device lsi53c895a -device scsi-hd,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) QEMU_PROG: -device scsi-hd,drive=disk: Device needs media, but drive is empty
+-QEMU_PROG: -device scsi-hd,drive=disk: Device initialization failed.
+-QEMU_PROG: -device scsi-hd,drive=disk: Device 'scsi-hd' could not be initialized
+-
+-
+ === Read-only ===
+ 
+ Testing: -drive file=TEST_DIR/t.qcow2,if=floppy,readonly=on
+@@ -169,10 +142,6 @@ Testing: -drive file=TEST_DIR/t.qcow2,if=ide,media=cdrom,readonly=on
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+ 
+-Testing: -drive file=TEST_DIR/t.qcow2,if=scsi,media=cdrom,readonly=on
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+ Testing: -drive file=TEST_DIR/t.qcow2,if=ide,readonly=on
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) QEMU_PROG: Can't use a read-only drive
+@@ -183,18 +152,10 @@ Testing: -drive file=TEST_DIR/t.qcow2,if=virtio,readonly=on
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+ 
+-Testing: -drive file=TEST_DIR/t.qcow2,if=scsi,readonly=on
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+ Testing: -drive file=TEST_DIR/t.qcow2,if=none,id=disk,readonly=on -device ide-cd,drive=disk
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+ 
+-Testing: -drive file=TEST_DIR/t.qcow2,if=none,id=disk,readonly=on -device lsi53c895a -device scsi-cd,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+ Testing: -drive file=TEST_DIR/t.qcow2,if=none,id=disk,readonly=on -device ide-drive,drive=disk
+ QEMU X.Y.Z monitor - type 'help' for more information
+ (qemu) QEMU_PROG: -device ide-drive,drive=disk: Can't use a read-only drive
+@@ -207,15 +168,6 @@ QEMU X.Y.Z monitor - type 'help' for more information
+ QEMU_PROG: -device ide-hd,drive=disk: Device initialization failed.
+ QEMU_PROG: -device ide-hd,drive=disk: Device 'ide-hd' could not be initialized
+ 
+-Testing: -drive file=TEST_DIR/t.qcow2,if=none,id=disk,readonly=on -device lsi53c895a -device scsi-disk,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+-Testing: -drive file=TEST_DIR/t.qcow2,if=none,id=disk,readonly=on -device lsi53c895a -device scsi-hd,drive=disk
+-QEMU X.Y.Z monitor - type 'help' for more information
+-(qemu) q[K[Dqu[K[D[Dqui[K[D[D[Dquit[K
+-
+-
+ === Cache modes ===
+ 
+ Testing: -drive media=cdrom,cache=none
