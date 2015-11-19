@@ -1,4 +1,4 @@
-From dcb876d291d7de185b21d95a2cf6cfd1034a6b36 Mon Sep 17 00:00:00 2001
+From 60a62da5d2d65eae307982ee863bcf0f6f373e29 Mon Sep 17 00:00:00 2001
 From: Miroslav Rezanina <mrezanin@redhat.com>
 Date: Wed, 6 Nov 2013 12:36:04 +0100
 Subject: monitor: Remove host_net_add/remove for Red Hat Enterprise Linux
@@ -27,10 +27,10 @@ This is forwardport of RHEL-6 commit dd94505bd1b826db0c7e155ccee5c24f77987f16:
 Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
 
 diff --git a/hmp-commands.hx b/hmp-commands.hx
-index 6946d37..71f19fb 100644
+index 008440b..637e133 100644
 --- a/hmp-commands.hx
 +++ b/hmp-commands.hx
-@@ -1217,6 +1217,7 @@ STEXI
+@@ -1191,6 +1191,7 @@ STEXI
  Inject PCIe AER error
  ETEXI
  
@@ -38,7 +38,7 @@ index 6946d37..71f19fb 100644
      {
          .name       = "host_net_add",
          .args_type  = "device:s,opts:s?",
-@@ -1246,6 +1247,7 @@ STEXI
+@@ -1220,6 +1221,7 @@ STEXI
  @findex host_net_remove
  Remove host VLAN client.
  ETEXI

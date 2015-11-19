@@ -5,16 +5,23 @@
 %global have_spice    1
 %global have_fdt      0
 %global have_gluster  1
+%global have_numa 1
+%global have_librdma 1
+%global have_seccomp 1
+%global have_tcmalloc 1
 
-%ifarch %{ix86} x86_64
-    %global have_seccomp 1
-%else
-    %global have_usbredir 0
+%ifnarch %{ix86} x86_64 aarch64
     %global have_seccomp 0
 %endif
 
-%ifnarch s390 s390x
-    %global have_librdma 1
+%ifnarch %{ix86} x86_64
+    %global have_usbredir 0
+%endif
+
+%ifarch s390 s390x
+    %global have_librdma 0
+    %global have_numa 0
+    %global have_tcmalloc 0
 %endif
 
 %ifarch %{ix86}
@@ -51,7 +58,7 @@
 
 Summary: QEMU guest agent
 Name: qemu-guest-agent
-Version: 2.1.0
+Version: 2.3.0
 Release: 4%{?dist}
 # Epoch because we pushed a qemu-1.0 package. AIUI this can't ever be dropped
 Epoch: 10
@@ -72,220 +79,473 @@ Source0: http://wiki.qemu.org/download/qemu-%{version}.tar.bz2
 Source1: qemu-guest-agent.service
 Source2: 99-qemu-guest-agent.rules
 Source3: qemu-ga.sysconfig
+Source4: build_configure.sh
 
 
-Patch1005: kvm-misc-Disable-unsupported-usb-devices.patch
-Patch1006: kvm-misc-Disable-unsupported-emulated-SCSI-devices.patch
-Patch1008: kvm-misc-Disable-various-unsupported-devices.patch
-Patch1009: kvm-misc-Disable-unsupported-audio-devices.patch
-Patch1010: kvm-misc-Disable-unsupported-emulated-network-devices.patch
-Patch1011: kvm-misc-Use-kvm-by-default.patch
-Patch1014: kvm-misc-Disable-HPET-device.patch
-Patch1016: kvm-misc-Rename-man-page-qemu-1-to-qemu-kvm-1.patch
-Patch1017: kvm-misc-Change-qemu-to-qemu-kvm.patch
-Patch1032: kvm-pc-Replace-upstream-machine-types-by-RHEL-7-types.patch
-Patch1036: kvm-qemu-kvm-Fix-migration-from-older-version-due-to-i8254-changes.patch
-Patch1037: kvm-pc-Add-machine-type-rhel6-0-0.patch
-Patch1038: kvm-pc-Drop-superfluous-RHEL-6-compat_props.patch
-Patch1039: kvm-vga-Default-vram_size_mb-to-16-like-prior-versions-of-RHEL.patch
-Patch1040: kvm-pc-Drop-RHEL-6-USB-device-compat_prop-full-path.patch
-Patch1041: kvm-pc-Drop-RHEL-6-compat_props-virtio-serial-pci-max_ports-vectors.patch
-Patch1042: kvm-pc-Drop-RHEL-6-compat_props-apic-kvm-apic-vapic.patch
-Patch1043: kvm-qxl-set-revision-to-1-for-rhel6-0-0.patch
-Patch1044: kvm-pc-Give-rhel6-0-0-a-kvmclock.patch
-Patch1045: kvm-pc-Add-machine-type-rhel6-1-0.patch
-Patch1046: kvm-pc-Add-machine-type-rhel6-2-0.patch
-Patch1047: kvm-pc-Add-machine-type-rhel6-3-0.patch
-Patch1048: kvm-pc-Add-machine-type-rhel6-4-0.patch
-Patch1049: kvm-pc-Add-machine-type-rhel6-5-0.patch
-Patch1050: kvm-e1000-Keep-capabilities-list-bit-on-for-older-RHEL-machine-types.patch
-Patch1051: kvm-misc-disable-s3-s4-by-default.patch
-Patch1052: kvm-pc-rhel6-compat-enable-S3-S4-for-6-1-and-lower-machine-types.patch
-Patch1058: kvm-misc-Disable-EFI-enabled-roms.patch
-Patch1059: kvm-pc-set-compat-pmu-property-for-rhel6-x-machine-types.patch
-Patch1063: kvm-misc-qga-fsfreeze-main-hook-adapt-to-RHEL-7-RH-only.patch
-Patch1065: kvm-misc-add-qxl_screendump-monitor-command.patch
-Patch1066: kvm-pc_piix-disable-CPUID_SEP-for-6-4-0-machine-types-and-below.patch
-Patch1067: kvm-pc-set-level-xlevel-correctly-on-486-qemu32-CPU-models-for-rhel6-x.patch
-Patch1068: kvm-pc-Remove-incorrect-rhel6-x-compat-model-value-for.patch
-Patch1069: kvm-pc-rhel6-x-has-x2apic-present-on-Conroe-Penryn-Nehalem-CPU-models.patch
-Patch1070: kvm-pc-set-compat-CPUID-0x80000001-EDX-bits-on-Westmere-for-rhel6-x.patch
-Patch1071: kvm-pc-Remove-PCLMULQDQ-from-Westmere-on-rhel6-x-machine-types.patch
-Patch1072: kvm-pc-SandyBridge-rhel6-x-compat-fixes.patch
-Patch1073: kvm-pc-Haswell-doesn-t-have-rdtscp-on-rhel6-x.patch
-Patch1076: kvm-qemu-iotests-Remove-lsi53c895a-tests-from-051.patch
-Patch1077: kvm-misc-Remove-i82550-network-card-emulation.patch
-Patch1078: kvm-misc-Remove-usb-wacom-tablet.patch
-Patch1079: kvm-misc-Disable-usb-uas.patch
-Patch1081: kvm-misc-Remove-no-hpet-option.patch
-Patch1082: kvm-misc-Disable-isa-parallel.patch
-Patch1083: kvm-misc-rhel6-compat-usb-serial-numbers.patch
-Patch1084: kvm-qga-move-logfiles-to-new-directory-for-easier-SELinux-labeling-RHEL.patch
-Patch1085: kvm-target-i386-add-cpu64-rhel6-CPU-model.patch
-Patch1090: kvm-pc-rhel6-doesn-t-have-APIC-on-pentium-CPU-models.patch
-Patch1091: kvm-pc-RHEL-6-had-x2apic-set-on-Opteron_G-123.patch
-Patch1092: kvm-pc-RHEL-6-don-t-have-RDTSCP.patch
-Patch1093: kvm-pc_piix-disable-mixer-for-6-4-0-machine-types-and-below.patch
-Patch1098: kvm-acpi-piix4-Enable-qemu-kvm-compatibility-mode.patch
-Patch1099: kvm-target-i386-support-loading-of-cpu-xsave-subsection.patch
-Patch1101: kvm-rbd-link-and-load-librbd-dynamically.patch
-Patch1102: kvm-rbd-Only-look-for-qemu-specific-copy-of-librbd-so-1.patch
-Patch1104: kvm-misc-seabios-paravirt-allow-more-than-1TB-in-x86-guest.patch
-Patch1106: kvm-rhel-Drop-ivshmem-device.patch
-Patch1109: kvm-misc-Fix-migration-from-rhel6-5-to-rhel7-with-ipxe.patch
-Patch1110: kvm-rhel-Revert-downstream-changes-to-unused-default-configs-mak.patch
-Patch1111: kvm-rhel-Drop-cfi-pflash01-and-isa-ide-device.patch
-Patch1112: kvm-rhel-Drop-isa-vga-device.patch
-Patch1113: kvm-rhel-Make-isa-cirrus-vga-device-unavailable.patch
-Patch1114: kvm-rhel-Make-ccid-card-emulated-device-unavailable.patch
-Patch1115: kvm-misc-Partially-revert-rhel-Drop-cfi-pflash01-and-isa-ide-device.patch
-Patch1116: kvm-misc-Partial-commit-of-87123eabfa1ee7cef51066fd7fd8e7d5ecd0419f-block.patch
-Patch1118: kvm-migration-disable-live-block-migration-b-i-for-rhel-and-rhev.patch
-Patch1119: kvm-misc-Build-ceph-rbd-only-for-rhev.patch
-Patch1121: kvm-rhel-Make-pci-serial-2x-and-pci-serial-4x-device-unavailable.patch
-Patch1122: kvm-monitor-Remove-pci_add-command-for-Red-Hat-Enterprise-Linux.patch
-Patch1123: kvm-monitor-Remove-pci_del-command-for-Red-Hat-Enterprise-Linux.patch
-Patch1124: kvm-monitor-Remove-usb_add-del-commands-for-Red-Hat-Enterprise-Linux.patch
-Patch1125: kvm-monitor-Remove-host_net_add-remove-for-Red-Hat-Enterprise-Linux.patch
-Patch1131: kvm-misc-don-t-disable-ctrl_mac_addr-feature-for-6-5-machine-RHEL-only.patch
-Patch1136: kvm-pc-drop-virtio-balloon-pci-event_idx-compat-property.patch
-Patch1137: kvm-misc-introduce-RFQDN_REDHAT-RHEL-6-7-fwd.patch
-Patch1142: kvm-misc-fix-intel-hda-live-migration.patch
-Patch1145: kvm-pci-assign-cap-number-of-devices-that-can-be-assigned.patch
-Patch1146: kvm-vfio-cap-number-of-devices-that-can-be-assigned.patch
-Patch1148: kvm-QMP-Forward-port-__com-redhat_drive_del-from-RHEL-6.patch
-Patch1149: kvm-QMP-Forward-port-__com-redhat_drive_add-from-RHEL-6.patch
-Patch1150: kvm-HMP-Forward-port-__com-redhat_drive_add-from-RHEL-6.patch
-Patch1151: kvm-QMP-Document-throttling-parameters-of-__com-redhat_drive_add.patch
-Patch1152: kvm-misc-Add-support-statement-to-help-output.patch
-Patch1153: kvm-__com-redhat_qxl_screendump-add-docs.patch
-Patch1154: kvm-vl-Round-memory-sizes-below-2MiB-up-to-2MiB.patch
-Patch1158: kvm-misc-enable-pvticketlocks-by-default.patch
-Patch1159: kvm-pc-Fix-rhel6-3dnow-3dnowext-compat-bits.patch
-Patch1160: kvm-misc-switch-rhel7-machine-types-to-big-bios.patch
-Patch1162: kvm-misc-Add-back-no-hpet-but-ignore-it.patch
-Patch1163: kvm-misc-use-recommended-max-vcpu-count.patch
-Patch1164: kvm-pc-Create-pc_compat_rhel-functions.patch
-Patch1165: kvm-pc-Enable-x2apic-by-default-on-more-recent-CPU-models-v2.patch
-Patch1169: kvm-pc-Disable-RDTSCP-unconditionally-on-rhel6-machine-types.patch
-Patch1170: kvm-pc-Disable-RDTSCP-on-AMD-CPU-models.patch
-Patch1171: kvm-usb-add-microsoft-os-descriptors-compat-property.patch
-Patch1172: kvm-configure-add-option-to-disable-fstack-protect.patch
-Patch1175: kvm-misc-fix-guest-physical-bits-to-match-host-to-go-beyond-1TB-guests.patch
-Patch1176: kvm-QMP-Relax-__com-redhat_drive_add-parameter-checking.patch
-Patch1178: kvm-pc-Add-RHEL6-e1000-gPXE-image.patch
-Patch1180: kvm-configure-Fix-bugs-preventing-Ceph-inclusion.patch
-Patch1181: kvm-pc-Use-cpu64-rhel6-CPU-model-by-default-on-rhel6-machine-types.patch
-Patch1182: kvm-target-i386-Copy-cpu64-rhel6-definition-into-qemu64.patch
-Patch1186: kvm-pc-add-hot_add_cpu-callback-to-all-machine-types.patch
-Patch1188: kvm-misc-Remove-CONFIG_NE2000_ISA-from-all-config-files.patch
-Patch1191: kvm-misc-RHEL7-RHEV7-1-2-0-migration-compatibility.patch
-Patch1192: kvm-misc-remove-superfluous-hot_add_cpu-and-max_cpus-initializers-RHEV-7-1.patch
-Patch1193: kvm-misc-set-model-in-PC_RHEL6_5_COMPAT-for-qemu32-VCPU-RHEV-7-1-only.patch
-Patch1194: kvm-misc-Undo-Enable-x2apic-by-default-for-compatibility.patch
-Patch1195: kvm-qemu_loadvm_state-shadow-SeaBIOS-for-VM-incoming-from-RHEL-6-host.patch
-Patch1198: kvm-rhel-SMBIOS-type-1-branding.patch
-Patch1199: kvm-misc-Use-legacy-SMBIOS-for-rhel-machine-types.patch
-Patch1201: kvm-misc-Disable-new-devices-in-qemu-2-1.patch
-Patch1202: kvm-scripts-qapi-event-py-support-vendor-extension.patch
-Patch1203: kvm-qmp-add-error-reason-to-the-BLOCK_IO_ERROR-event.patch
-Patch1204: kvm-qmp-improve-debuggability-of-BLOCK_IO_ERROR-event.patch
-Patch1205: kvm-uhci-UNfix-irq-routing-for-RHEL-6-machtypes-RHEL-only.patch
-Patch1208: kvm-misc-Include-OHCI-device-for-ppc64.patch
-Patch1211: kvm-arm64-64K-pages-and-1024MB-guest.patch
-# For bz#1076326 - qemu-kvm does not quit when booting guest w/ 161 vcpus and "-no-kvm"
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1212: ga-exit-when-no-kvm-and-vcpu-count-160.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1213: ga-Revert-Use-legacy-SMBIOS-for-rhel-machine-types.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1214: ga-rhel-Use-SMBIOS-legacy-mode-for-machine-types-7.0.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1215: ga-rhel-Suppress-hotplug-memory-address-space-for-machi.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1216: ga-rhel-Fix-ACPI-table-size-for-machine-types-7.0.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1217: ga-rhel-Fix-missing-pc-q35-rhel7.0.0-compatibility-prop.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1218: ga-rhel-virtio-scsi-pci.any_layout-off-for-machine-type.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1219: ga-rhel-PIIX4_PM.memory-hotplug-support-off-for-machine.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1220: ga-rhel-apic.version-0x11-for-machine-types-7.0.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1221: ga-rhel-nec-usb-xhci.superspeed-ports-first-off-for-mac.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1222: ga-rhel-pci-serial.prog_if-0-for-machine-types-7.0.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1223: ga-rhel-virtio-net-pci.guest_announce-off-for-machine-t.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1224: ga-rhel-ICH9-LPC.memory-hotplug-support-off-for-machine.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1225: ga-rhel-.power_controller_present-off-for-machine-types.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1226: ga-rhel-virtio-net-pci.ctrl_guest_offloads-off-for-mach.patch
-# For bz#1118665 - Migration: rhel7.0->rhev7.1
-Patch1227: ga-pc-q35-rhel7.0.0-Disable-x2apic-default.patch
-# For bz#1003432 - qemu-kvm should not allow different virtio serial port use the same name
-Patch1228: ga-virtio-serial-create-a-linked-list-of-all-active-dev.patch
-# For bz#1003432 - qemu-kvm should not allow different virtio serial port use the same name
-Patch1229: ga-virtio-serial-search-for-duplicate-port-names-before.patch
-# For bz#1111351 - RHEL-6.6 migration compatibility: CPU models
-Patch1230: ga-pc-RHEL-6-CPUID-compat-code-for-Broadwell-CPU-model.patch
-# For bz#1129259 - Add traces to virtio-rng device
-Patch1231: kvm-virtio-rng-add-some-trace-events.patch
-# For bz#1126976 - VHDX image format does not work on PPC64 (Endian issues)
-Patch1232: kvm-block-vhdx-add-error-check.patch
-# For bz#1126976 - VHDX image format does not work on PPC64 (Endian issues)
-Patch1233: kvm-block-VHDX-endian-fixes.patch
-# For bz#1133736 - qemu should provide iothread and x-data-plane properties for /usr/libexec/qemu-kvm -device virtio-blk-pci,?
-Patch1234: kvm-qdev-monitor-include-QOM-properties-in-device-FOO-he.patch
-# For bz#1136752 - virtio-blk dataplane support for block_resize and hot unplug
-Patch1235: kvm-block-acquire-AioContext-in-qmp_block_resize.patch
-# For bz#1136752 - virtio-blk dataplane support for block_resize and hot unplug
-Patch1236: kvm-virtio-blk-allow-block_resize-with-dataplane.patch
-# For bz#1136752 - virtio-blk dataplane support for block_resize and hot unplug
-Patch1237: kvm-block-acquire-AioContext-in-do_drive_del.patch
-# For bz#1136752 - virtio-blk dataplane support for block_resize and hot unplug
-Patch1238: kvm-virtio-blk-allow-drive_del-with-dataplane.patch
-# For bz#1093023 - provide RHEL-specific machine types in QEMU
-Patch1239: kvm-rhel-Add-rhel7.1.0-machine-types.patch
-# For bz#1136512 - rhel7.0.0 machtype compat after CVE-2014-5263 vmstate_xhci_event: fix unterminated field list
-Patch1240: kvm-vmstate_xhci_event-bug-compat-for-rhel7.0.0-machine-.patch
-# For bz#1139706 - pflash (UEFI varstore) migration shortcut for libvirt [RHEV]
-Patch1241: kvm-pflash_cfi01-fixup-stale-DPRINTF-calls.patch
-# For bz#1139706 - pflash (UEFI varstore) migration shortcut for libvirt [RHEV]
-Patch1242: kvm-pflash_cfi01-write-flash-contents-to-bdrv-on-incomin.patch
-# For bz#1140145 - qemu-kvm crashed when doing iofuzz testing
-Patch1243: kvm-ide-Fix-segfault-when-flushing-a-device-that-doesn-t.patch
-# For bz#1138579 - Migration failed with nec-usb-xhci from RHEL7. 0 to RHEL7.1
-Patch1244: kvm-xhci-PCIe-endpoint-migration-compatibility-fix.patch
-# For bz#1138579 - Migration failed with nec-usb-xhci from RHEL7. 0 to RHEL7.1
-Patch1245: kvm-rh-machine-types-xhci-PCIe-endpoint-migration-compat.patch
-# For bz#1055532 - QEMU should abort when invalid CPU flag name is used
-Patch1246: kvm-target-i386-Reject-invalid-CPU-feature-names-on-the-.patch
-# For bz#1113998 - RHEL Power/KVM (qemu-kvm-rhev)
-Patch1247: kvm-target-ppc-virtex-ml507-machine-type-should-depend-o.patch
-# For bz#1113998 - RHEL Power/KVM (qemu-kvm-rhev)
-Patch1248: kvm-RHEL-only-Disable-tests-that-don-t-work-with-RHEL-bu.patch
-# For bz#1113998 - RHEL Power/KVM (qemu-kvm-rhev)
-Patch1249: kvm-RHEL-onlyy-Disable-unused-ppc-machine-types.patch
-Patch1250: kvm-RHEL-only-Remove-unneeded-devices-from-ppc64-qemu-kv.patch
-Patch1251: kvm-RHEL-only-Replace-upstream-pseries-machine-types-wit.patch
-# For bz#1123349 - [FJ7.0 Bug] SCSI command issued from KVM guest doesn't reach target device
-Patch1252: kvm-scsi-bus-prepare-scsi_req_new-for-introduction-of-pa.patch
-# For bz#1123349 - [FJ7.0 Bug] SCSI command issued from KVM guest doesn't reach target device
-Patch1253: kvm-scsi-bus-introduce-parse_cdb-in-SCSIDeviceClass-and-.patch
-# For bz#1123349 - [FJ7.0 Bug] SCSI command issued from KVM guest doesn't reach target device
-Patch1254: kvm-scsi-block-extract-scsi_block_is_passthrough.patch
-# For bz#1123349 - [FJ7.0 Bug] SCSI command issued from KVM guest doesn't reach target device
-Patch1255: kvm-scsi-block-scsi-generic-implement-parse_cdb.patch
-# For bz#1123349 - [FJ7.0 Bug] SCSI command issued from KVM guest doesn't reach target device
-Patch1256: kvm-virtio-scsi-implement-parse_cdb.patch
-# For bz#1135893 - qemu-kvm should report an error message when host's freehugepage memory < domain's memory
-Patch1257: kvm-exec-file_ram_alloc-print-error-when-prealloc-fails.patch
-# For bz#1144089 - [HP 7.1 FEAT] Increase qemu-kvm-rhev's VCPU limit to 240
-Patch1258: kvm-pc-increase-maximal-VCPU-count-to-240.patch
+Patch1000: kvm-misc-Add-redhat-directory-and-disable-unsupported-devices.patch
+Patch1001: kvm-misc-Add-RHEL-7-machine-types.patch
+Patch1002: kvm-misc-Enable-disable-devices-for-RHEL-7.patch
+Patch1003: kvm-misc-Use-kvm-by-default.patch
+Patch1004: kvm-misc-add-qxl_screendump-monitor-command.patch
+Patch1005: kvm-misc-seabios-paravirt-allow-more-than-1TB-in-x86-guest.patch
+Patch1006: kvm-monitor-Remove-usb_add-del-commands-for-Red-Hat-Enterprise-Linux.patch
+Patch1007: kvm-monitor-Remove-host_net_add-remove-for-Red-Hat-Enterprise-Linux.patch
+Patch1008: kvm-misc-introduce-RFQDN_REDHAT-RHEL-6-7-fwd.patch
+Patch1009: kvm-pci-assign-cap-number-of-devices-that-can-be-assigned.patch
+Patch1010: kvm-vfio-cap-number-of-devices-that-can-be-assigned.patch
+Patch1011: kvm-QMP-Forward-port-__com-redhat_drive_del-from-RHEL-6.patch
+Patch1012: kvm-QMP-Forward-port-__com-redhat_drive_add-from-RHEL-6.patch
+Patch1013: kvm-HMP-Forward-port-__com-redhat_drive_add-from-RHEL-6.patch
+Patch1014: kvm-QMP-Document-throttling-parameters-of-__com-redhat_drive_add.patch
+Patch1015: kvm-misc-Add-support-statement-to-help-output.patch
+Patch1016: kvm-__com-redhat_qxl_screendump-add-docs.patch
+Patch1017: kvm-vl-Round-memory-sizes-below-2MiB-up-to-2MiB.patch
+Patch1018: kvm-misc-use-recommended-max-vcpu-count.patch
+Patch1019: kvm-configure-add-option-to-disable-fstack-protect.patch
+Patch1020: kvm-misc-fix-guest-physical-bits-to-match-host-to-go-beyond-1TB-guests.patch
+Patch1021: kvm-QMP-Relax-__com-redhat_drive_add-parameter-checking.patch
+Patch1022: kvm-scripts-qapi-event-py-support-vendor-extension.patch
+Patch1024: kvm-trace-add-SystemTap-init-scripts-for-simpletrace-bridge.patch
+Patch1026: kvm-trace-add-systemtap-initscript-README-file-to-RPM.patch
+Patch1027: kvm-ivshmem-RHEL-only-remove-unsupported-code.patch
+Patch1028: kvm-ivshmem-RHEL-only-explicitly-remove-dead-code.patch
+Patch1029: kvm-misc-Revert-rhel-Drop-ivshmem-device.patch
+Patch1030: kvm-misc-Use-qemu-kvm-in-documentation-instead-of-qemu-system-i386.patch
+Patch1031: kvm-qemu-iotests-Fix-broken-test-cases.patch
+Patch1032: kvm-numa-Don-t-allow-memdev-on-RHEL-6-machine-types.patch
+Patch1033: kvm-acpi-Use-apic_id_limit-when-calculating-legacy-ACPI-table-size.patch
+Patch1034: kvm-kvm_stat-Add-RESET-support-for-perf-event-ioctl.patch
+Patch1035: kvm-misc-ignore-SIGIO-in-tests-that-use-AIO-context-aarch64-host-only.patch
+Patch1036: kvm-aio_notify-force-main-loop-wakeup-with-SIGIO-aarch64-host-only.patch
+Patch1037: kvm-pc_sysfw-prevent-pflash-and-or-mis-sized-firmware-for-rhel6-x-0.patch
+Patch1038: kvm-misc-Add-pc-i440fx-rhel7-2-0-machine-type.patch
+Patch1039: kvm-misc-Add-pc-q35-rhel7-2-0-machine-type.patch
+# For bz#1165534 - balloon: improve error message when adding second device
+Patch1040: kvm-balloon-improve-error-msg-when-adding-second-device.patch
+# For bz#1199174 - QMP: forward port rhel-only error reason to BLOCK_IO_ERROR event
+Patch1041: kvm-qmp-add-error-reason-to-the-BLOCK_IO_ERROR-event.patch
+# For bz#1122778 - miss  "vhdx" and "iscsi" in qemu-img supported format list
+Patch1042: kvm-fdc-force-the-fifo-access-to-be-in-bounds-of-the-all.patch
+# For bz#1226809 - Overflow in malloc size calculation in VMDK driver
+Patch1043: kvm-vmdk-Fix-overflow-if-l1_size-is-0x20000000.patch
+# For bz#1228574 - Add RHEL7.2 machine type in QEMU for PPC64LE
+Patch1044: kvm-Downstream-only-Add-rhel7.2.0-machine-type.patch
+# For bz#1230550 - [abrt] qemu-system-x86: __memcmp_sse4_1(): qemu-system-x86_64 killed by SIGSEGV
+Patch1045: kvm-spice-display-fix-segfault-in-qemu_spice_create_upda.patch
+# For bz#1221425 - qemu crash when hot-plug a memory device
+Patch1046: kvm-pc-dimm-don-t-assert-if-pc-dimm-alignment-hotpluggab.patch
+# For bz#1229073 - [graphical framebuffer]Start guest failed when VNC listen on IPV6 address
+Patch1047: kvm-Strip-brackets-from-vnc-host.patch
+# For bz#1226996 - qcow2: Fix minimum L2 cache size
+Patch1048: kvm-qcow2-Set-MIN_L2_CACHE_SIZE-to-2.patch
+# For bz#1226996 - qcow2: Fix minimum L2 cache size
+Patch1049: kvm-iotests-qcow2-COW-with-minimal-L2-cache-size.patch
+# For bz#1226996 - qcow2: Fix minimum L2 cache size
+Patch1050: kvm-qcow2-Add-DEFAULT_L2_CACHE_CLUSTERS.patch
+# For bz#1231610 - Support more virtio queues
+Patch1051: kvm-virtio-ccw-using-VIRTIO_NO_VECTOR-instead-of-0-for-i.patch
+# For bz#1231610 - Support more virtio queues
+Patch1052: kvm-virtio-ccw-sort-into-categories.patch
+# For bz#1231610 - Support more virtio queues
+Patch1053: kvm-virtio-ccw-change-realization-sequence.patch
+# For bz#1231610 - Support more virtio queues
+Patch1054: kvm-virtio-ccw-implement-device_plugged.patch
+# For bz#1231610 - Support more virtio queues
+Patch1055: kvm-virtio-net-fix-the-upper-bound-when-trying-to-delete.patch
+# For bz#1231610 - Support more virtio queues
+Patch1056: kvm-monitor-replace-the-magic-number-255-with-MAX_QUEUE_.patch
+# For bz#1231610 - Support more virtio queues
+Patch1057: kvm-monitor-check-return-value-of-qemu_find_net_clients_.patch
+# For bz#1231610 - Support more virtio queues
+Patch1058: kvm-virtio-introduce-vector-to-virtqueues-mapping.patch
+# For bz#1231610 - Support more virtio queues
+Patch1059: kvm-virtio-pci-speedup-MSI-X-masking-and-unmasking.patch
+# For bz#1231610 - Support more virtio queues
+Patch1060: kvm-pci-remove-hard-coded-bar-size-in-msix_init_exclusiv.patch
+# For bz#1231610 - Support more virtio queues
+Patch1061: kvm-virtio-net-adding-all-queues-in-.realize.patch
+# For bz#1231610 - Support more virtio queues
+Patch1062: kvm-virtio-device_plugged-can-fail.patch
+# For bz#1231610 - Support more virtio queues
+Patch1063: kvm-virtio-introduce-virtio_get_num_queues.patch
+# For bz#1231610 - Support more virtio queues
+Patch1064: kvm-virtio-ccw-introduce-ccw-specific-queue-limit.patch
+# For bz#1231610 - Support more virtio queues
+Patch1065: kvm-virtio-ccw-validate-the-number-of-queues-against-bus.patch
+# For bz#1231610 - Support more virtio queues
+Patch1066: kvm-virtio-s390-introduce-virito-s390-queue-limit.patch
+# For bz#1231610 - Support more virtio queues
+Patch1067: kvm-virtio-s390-introduce-virtio_s390_device_plugged.patch
+# For bz#1231610 - Support more virtio queues
+Patch1068: kvm-virtio-rename-VIRTIO_PCI_QUEUE_MAX-to-VIRTIO_QUEUE_M.patch
+# For bz#1231610 - Support more virtio queues
+Patch1069: kvm-virtio-increase-the-queue-limit-to-1024.patch
+# For bz#1231610 - Support more virtio queues
+Patch1070: kvm-virtio-pci-don-t-try-to-mask-or-unmask-vqs-without-n.patch
+# For bz#1231335 - [abrt] qemu-kvm: bdrv_error_action(): qemu-kvm killed by SIGABRT
+Patch1071: kvm-atomics-add-explicit-compiler-fence-in-__atomic-memo.patch
+# For bz#1221943 - On_crash events didn't work when using guest's pvpanic device
+Patch1072: kvm-pc-acpi-fix-pvpanic-for-buggy-guests.patch
+# For bz#1219090 - vfio-pci - post QEMU2.3 fixes, error sign + BAR overflow
+Patch1073: kvm-vfio-pci-Fix-error-path-sign.patch
+# For bz#1219090 - vfio-pci - post QEMU2.3 fixes, error sign + BAR overflow
+Patch1074: kvm-vfio-pci-Further-fix-BAR-size-overflow.patch
+# For bz#1215087 - migration: 7.2->earlier;  serial compatibility
+Patch1075: kvm-Add-flag-for-pre-2.2-migration-compatibility.patch
+# For bz#1215087 - migration: 7.2->earlier;  serial compatibility
+Patch1076: kvm-Serial-Migration-compatibility-pre-2.2-7.2.patch
+# For bz#1215088 - migration: 7.2->earlier; mc146818rtc compatibility
+Patch1077: kvm-Migration-compat-for-mc146818rtc-irq_reinject_on_ack.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1078: kvm-docs-update-documentation-for-memory-hot-unplug.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1079: kvm-acpi-mem-hotplug-add-acpi_memory_slot_status-to-get-.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1080: kvm-acpi-mem-hotplug-add-unplug-request-cb-for-memory-de.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1081: kvm-acpi-mem-hotplug-add-unplug-cb-for-memory-device.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1082: kvm-acpi-extend-aml_field-to-support-UpdateRule.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1083: kvm-acpi-fix-Memory-device-control-fields-register.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1084: kvm-acpi-add-hardware-implementation-for-memory-hot-unpl.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1085: kvm-qmp-event-add-event-notification-for-memory-hot-unpl.patch
+# For bz#1120706 - Support dynamic virtual Memory deallocation - qemu-kvm
+Patch1086: kvm-hw-acpi-aml-build-Fix-memory-leak.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1087: kvm-memory-add-memory_region_ram_resize.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1088: kvm-acpi-build-remove-dependency-from-ram_addr.h.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1089: kvm-hw-i386-Move-ACPI-header-definitions-in-an-arch-inde.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1090: kvm-hw-i386-acpi-build-move-generic-acpi-building-helper.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1091: kvm-hw-acpi-aml-build-Make-enum-values-to-be-upper-case-.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1092: kvm-hw-arm-virt-Move-common-definitions-to-virt.h.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1093: kvm-hw-arm-virt-Record-PCIe-ranges-in-MemMapEntry-array.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1094: kvm-hw-arm-virt-acpi-build-Basic-framework-for-building-.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1095: kvm-hw-acpi-aml-build-Add-aml_memory32_fixed-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1096: kvm-hw-acpi-aml-build-Add-aml_interrupt-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1097: kvm-hw-arm-virt-acpi-build-Generation-of-DSDT-table-for-.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1098: kvm-hw-arm-virt-acpi-build-Generate-FADT-table-and-updat.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1099: kvm-hw-arm-virt-acpi-build-Generate-MADT-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1100: kvm-hw-arm-virt-acpi-build-Generate-GTDT-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1101: kvm-hw-arm-virt-acpi-build-Generate-RSDT-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1102: kvm-hw-arm-virt-acpi-build-Generate-RSDP-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1103: kvm-hw-arm-virt-acpi-build-Generate-MCFG-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1104: kvm-hw-acpi-aml-build-Make-aml_buffer-definition-consist.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1105: kvm-hw-acpi-aml-build-Add-ToUUID-macro.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1106: kvm-hw-acpi-aml-build-Add-aml_or-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1107: kvm-hw-acpi-aml-build-Add-aml_lnot-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1108: kvm-hw-acpi-aml-build-Add-aml_else-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1109: kvm-hw-acpi-aml-build-Add-aml_create_dword_field-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1110: kvm-hw-acpi-aml-build-Add-aml_dword_io-term.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1111: kvm-hw-acpi-aml-build-Add-Unicode-macro.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1112: kvm-hw-arm-virt-acpi-build-Add-PCIe-controller-in-ACPI-D.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1113: kvm-ACPI-split-CONFIG_ACPI-into-4-pieces.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1114: kvm-hw-arm-virt-Enable-dynamic-generation-of-ACPI-v5.1-t.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1115: kvm-ACPI-Add-definitions-for-the-SPCR-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1116: kvm-hw-arm-virt-acpi-build-Add-SPCR-table.patch
+# For bz#1231719 - AArch64: backport ACPI support
+Patch1117: kvm-AArch64-Enable-ACPI.patch
+# For bz#1229647 - CVE-2015-3214 qemu-kvm-rhev: qemu: i8254: out-of-bounds memory access in pit_ioport_read function [rhel-7.2]
+Patch1118: kvm-i8254-fix-out-of-bounds-memory-access-in-pit_ioport_.patch
+# For bz#894956 - floppy can not be recognized by Windows guest (q35)
+Patch1119: kvm-hw-q35-fix-floppy-controller-definition-in-ich9.patch
+# For bz#1215092 - migration: 7.2->earlier: pckbd compatibility
+Patch1120: kvm-Migration-compat-for-pckbd.patch
+# For bz#1215091 - migration: 7.2->earlier; floppy compatibility
+Patch1121: kvm-Migration-compat-for-fdc.patch
+# For bz#1207034 - QEMU segfault when doing unaligned zero write to non-512 disk
+Patch1122: kvm-block-Fix-NULL-deference-for-unaligned-write-if-qiov.patch
+# For bz#1207034 - QEMU segfault when doing unaligned zero write to non-512 disk
+Patch1123: kvm-qemu-iotests-Test-unaligned-sub-block-zero-write.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1124: kvm-spapr_drc-initial-implementation-of-sPAPRDRConnector.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1125: kvm-spapr_rtas-add-get-set-power-level-RTAS-interfaces.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1126: kvm-spapr_rtas-add-set-indicator-RTAS-interface.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1127: kvm-spapr_rtas-add-get-sensor-state-RTAS-interface.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1128: kvm-spapr-add-rtas_st_buffer_direct-helper.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1129: kvm-spapr_rtas-add-ibm-configure-connector-RTAS-interfac.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1130: kvm-spapr_events-re-use-EPOW-event-infrastructure-for-ho.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1131: kvm-spapr_events-event-scan-RTAS-interface.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1132: kvm-spapr_drc-add-spapr_drc_populate_dt.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1133: kvm-spapr_pci-add-dynamic-reconfiguration-option-for-spa.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1134: kvm-spapr_pci-create-DRConnectors-for-each-PCI-slot-duri.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1135: kvm-pci-make-pci_bar-useable-outside-pci.c.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1136: kvm-spapr_pci-enable-basic-hotplug-operations.patch
+# For bz#1172478 - add support for PCI hotplugging
+Patch1137: kvm-spapr_pci-emit-hotplug-add-remove-events-during-hotp.patch
+# For bz#1209793 - migration: 7.1->7.2 error while loading state for instance 0x0 of device '0000:00:04.0/intel-hda'
+Patch1138: kvm-Print-error-when-failing-to-load-PCI-config-data.patch
+# For bz#1209793 - migration: 7.1->7.2 error while loading state for instance 0x0 of device '0000:00:04.0/intel-hda'
+Patch1139: kvm-Fix-ich9-intel-hda-compatibility.patch
+# For bz#1217277 - Enable KVM implementation of H_LOGICAL_CI_{LOAD,STORE}
+Patch1140: kvm-pseries-Enable-in-kernel-H_LOGICAL_CI_-LOAD-STORE-im.patch
+# For bz#1191845 - [PowerKVM] There are some unsupported x86 devices under the output of cmds 'man qemu-kvm' and '/usr/libexec/qemu-kvm -device help'
+Patch1141: kvm-Split-serial-isa-into-its-own-config-option.patch
+# For bz#1191845 - [PowerKVM] There are some unsupported x86 devices under the output of cmds 'man qemu-kvm' and '/usr/libexec/qemu-kvm -device help'
+Patch1142: kvm-rhel-Disable-info-irq-and-info-pic-for-Power.patch
+# For bz#1191845 - [PowerKVM] There are some unsupported x86 devices under the output of cmds 'man qemu-kvm' and '/usr/libexec/qemu-kvm -device help'
+Patch1143: kvm-RHEL-Disable-remaining-unsupported-devices-for-ppc.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1144: kvm-linux-headers-sync-vhost.h.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1145: kvm-virtio-introduce-virtio_legacy_is_cross_endian.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1146: kvm-vhost-set-vring-endianness-for-legacy-virtio.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1147: kvm-tap-add-VNET_LE-VNET_BE-operations.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1148: kvm-tap-fix-non-linux-build.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1149: kvm-vhost-net-tell-tap-backend-about-the-vnet-endianness.patch
+# For bz#1225715 - Enable cross-endian vhost devices
+Patch1150: kvm-vhost_net-re-enable-when-cross-endian.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1151: kvm-linux-headers-update.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1152: kvm-virtio-input-add-linux-input.h.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1153: kvm-virtio-input-core-code-base-class-device.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1154: kvm-virtio-input-emulated-devices-device.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1155: kvm-virtio-net-Move-DEFINE_VIRTIO_NET_FEATURES-to-virtio.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1156: kvm-virtio-scsi-Move-DEFINE_VIRTIO_SCSI_FEATURES-to-virt.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1157: kvm-memory-Define-API-for-MemoryRegionOps-to-take-attrs-.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1158: kvm-memory-Replace-io_mem_read-write-with-memory_region_.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1159: kvm-Make-CPU-iotlb-a-structure-rather-than-a-plain-hwadd.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1160: kvm-Add-MemTxAttrs-to-the-IOTLB.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1161: kvm-exec.c-Convert-subpage-memory-ops-to-_with_attrs.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1162: kvm-exec.c-Make-address_space_rw-take-transaction-attrib.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1163: kvm-exec.c-Add-new-address_space_ld-st-functions.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1164: kvm-Switch-non-CPU-callers-from-ld-st-_phys-to-address_s.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1165: kvm-s390-virtio-sort-into-categories.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1166: kvm-s390-virtio-use-common-features.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1167: kvm-virtio-move-host_features.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1168: kvm-virtio-ccw-Don-t-advertise-VIRTIO_F_BAD_FEATURE.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1169: kvm-virtio-move-VIRTIO_F_NOTIFY_ON_EMPTY-into-core.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1170: kvm-qdev-add-64bit-properties.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1171: kvm-virtio-make-features-64bit-wide.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1172: kvm-virtio-input-const_le16-and-const_le32-not-build-tim.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1173: kvm-virtio-input-make-virtio-devices-follow-usual-naming.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1174: kvm-virtio-64bit-features-fixups.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1175: kvm-virtio-endianness-checks-for-virtio-1.0-devices.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1176: kvm-virtio-allow-virtio-1-queue-layout.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1177: kvm-virtio-disallow-late-feature-changes-for-virtio-1.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1178: kvm-virtio-allow-to-fail-setting-status.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1179: kvm-virtio-net-no-writeable-mac-for-virtio-1.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1180: kvm-virtio-net-support-longer-header.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1181: kvm-virtio-net-enable-virtio-1.0.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1182: kvm-vhost_net-add-version_1-feature.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1183: kvm-vhost-64-bit-features.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1184: kvm-linux-headers-add-virtio_pci.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1185: kvm-virtio-pci-initial-virtio-1.0-support.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1186: kvm-virtio-generation-counter-support.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1187: kvm-virtio-add-modern-config-accessors.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1188: kvm-virtio-pci-switch-to-modern-accessors-for-1.0.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1189: kvm-virtio-pci-add-flags-to-enable-disable-legacy-modern.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1190: kvm-virtio-pci-make-QEMU_VIRTIO_PCI_QUEUE_MEM_MULT-small.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1191: kvm-virtio-pci-change-document-virtio-pci-bar-layout.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1192: kvm-virtio-pci-make-modern-bar-64bit-prefetchable.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1193: kvm-virtio-pci-correctly-set-host-notifiers-for-modern-b.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1194: kvm-virtio_balloon-header-update.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1195: kvm-virtio-balloon-switch-to-virtio_add_feature.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1196: kvm-virtio-pci-add-struct-VirtIOPCIRegion-for-virtio-1-r.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1197: kvm-virtio-pci-add-virtio_pci_modern_regions_init.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1198: kvm-virtio-pci-add-virtio_pci_modern_region_map.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1199: kvm-virtio-pci-move-virtio_pci_add_mem_cap-call-to-virti.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1200: kvm-virtio-pci-move-cap-type-to-VirtIOPCIRegion.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1201: kvm-virtio-pci-drop-identical-virtio_pci_cap.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1202: kvm-virtio-pci-fill-VirtIOPCIRegions-early.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1203: kvm-pci-add-PCI_CLASS_INPUT_.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1204: kvm-virtio-input-core-code-base-class-pci.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1205: kvm-virtio-input-emulated-devices-pci.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1206: kvm-virtio-net-move-qdev-properties-into-virtio-net.c.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1207: kvm-virtio-net.h-Remove-unsed-DEFINE_VIRTIO_NET_PROPERTI.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1208: kvm-virtio-scsi-move-qdev-properties-into-virtio-scsi.c.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1209: kvm-virtio-rng-move-qdev-properties-into-virtio-rng.c.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1210: kvm-virtio-serial-bus-move-qdev-properties-into-virtio-s.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1211: kvm-virtio-9p-device-move-qdev-properties-into-virtio-9p.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1212: kvm-vhost-scsi-move-qdev-properties-into-vhost-scsi.c.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1213: kvm-virito-pci-fix-OVERRUN-problem.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1214: kvm-virtio-input-move-properties-use-virtio_instance_ini.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1215: kvm-virtio-input-evdev-passthrough.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1216: kvm-Add-MAINTAINERS-entry-for-virtio-input.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1217: kvm-virtio-input-add-input-routing-support.patch
+# For bz#1227343 - [virtio-1] QEMU Virtio-1 Support
+Patch1218: kvm-dataplane-fix-cross-endian-issues.patch
+# For bz#1174861 - use seccomp
+Patch1219: kvm-aarch64-allow-enable-seccomp.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1220: kvm-acpi-add-a-missing-backslash-to-the-_SB-scope.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1221: kvm-range-remove-useless-inclusions.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1222: kvm-acpi-Simplify-printing-to-dynamic-string.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1223: kvm-acpi-add-aml_add-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1224: kvm-acpi-add-aml_lless-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1225: kvm-acpi-add-aml_index-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1226: kvm-acpi-add-aml_shiftleft-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1227: kvm-acpi-add-aml_shiftright-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1228: kvm-acpi-add-aml_increment-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1229: kvm-acpi-add-aml_while-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1230: kvm-acpi-add-implementation-of-aml_while-term.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1231: kvm-hw-pci-made-pci_bus_is_root-a-PCIBusClass-method.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1232: kvm-hw-pci-made-pci_bus_num-a-PCIBusClass-method.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1233: kvm-hw-i386-query-only-for-q35-pc-when-looking-for-pci-h.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1234: kvm-hw-pci-extend-PCI-config-access-to-support-devices-b.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1235: kvm-hw-acpi-add-support-for-i440fx-snooping-root-busses.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1236: kvm-hw-apci-add-_PRT-method-for-extra-PCI-root-busses.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1237: kvm-hw-acpi-add-_CRS-method-for-extra-root-busses.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1238: kvm-hw-acpi-remove-from-root-bus-0-the-crs-resources-use.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1239: kvm-hw-pci-removed-rootbus-nr-is-0-assumption-from-qmp_p.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1240: kvm-hw-pci-introduce-PCI-Expander-Bridge-PXB.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1241: kvm-hw-pci-inform-bios-if-the-system-has-extra-pci-root-.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1242: kvm-hw-pxb-add-map_irq-func.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1243: kvm-hw-pci-add-support-for-NUMA-nodes.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1244: kvm-hw-pxb-add-numa_node-parameter.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1245: kvm-apci-fix-PXB-behaviour-if-used-with-unsupported-BIOS.patch
+# For bz#1103313 - RFE: configure guest NUMA node locality for guest PCI devices
+Patch1246: kvm-docs-Add-PXB-documentation.patch
+# For bz#1213681 - PAPR PCI-e EEH (Enhanced Error Handling) for KVM/Power guests with VFIO devices (qemu)
+Patch1247: kvm-sPAPR-Don-t-enable-EEH-on-emulated-PCI-devices.patch
+# For bz#1213681 - PAPR PCI-e EEH (Enhanced Error Handling) for KVM/Power guests with VFIO devices (qemu)
+Patch1248: kvm-sPAPR-Reenable-EEH-functionality-on-reboot.patch
+# For bz#1213681 - PAPR PCI-e EEH (Enhanced Error Handling) for KVM/Power guests with VFIO devices (qemu)
+Patch1249: kvm-sPAPR-Clear-stale-MSIx-table-during-EEH-reset.patch
+# For bz#1213882 - enable using tcmalloc for memory allocation in qemu-kvm-rhev
+Patch1250: kvm-configure-Add-support-for-tcmalloc.patch
+# For bz#1211973 - 'guest-fstrim' failed for guest with os on spapr-vscsi disk
+Patch1251: qemuga-qga-commands-posix-Fix-bug-in-guest-fstrim.patch
+# For bz#1224023 - The hwclock and systemclock of guest should be ccoincident while set a invalid domtime with guest agent
+Patch1252: qemuga-qga-fail-early-for-invalid-time.patch
 
 BuildRequires: zlib-devel
 BuildRequires: SDL-devel
@@ -317,6 +577,10 @@ BuildRequires: libseccomp-devel >= 1.0.0
 # For network block driver
 BuildRequires: libcurl-devel
 BuildRequires: libssh2-devel
+%ifarch x86_64
+BuildRequires: librados2-devel
+BuildRequires: librbd1-devel
+%endif
 %if 0%{have_gluster}
 # For gluster block driver
 BuildRequires: glusterfs-api-devel
@@ -348,8 +612,11 @@ BuildRequires: pixman-devel
 BuildRequires: perl-podlators
 BuildRequires: texinfo
 # For rdma
-%if 0%{?have_librdma:1}
+%if 0%{have_librdma}
 BuildRequires: librdmacm-devel
+%endif
+%if 0%{have_tcmalloc}
+BuildRequires: gperftools-devel
 %endif
 # iasl and cpp for acpi generation (not a hard requirement as we can use
 # pre-compiled files, but it's better to use this)
@@ -357,13 +624,18 @@ BuildRequires: librdmacm-devel
 BuildRequires: iasl
 BuildRequires: cpp
 %endif
-
+# For compressed guest memory dumps
+BuildRequires: lzo-devel snappy-devel
+# For NUMA memory binding
+%if 0%{have_numa}
+BuildRequires: numactl-devel
+%endif
 
 %define qemudocdir %{_docdir}/%{pkgname}
 
 %description
 qemu-kvm is an open source virtualizer that provides hardware emulation for
-the KVM hypervisor. 
+the KVM hypervisor.
 
 This package provides an agent to run inside guests, which communicates
 with the host over a virtio-serial channel named "org.qemu.guest_agent.0"
@@ -419,16 +691,40 @@ ApplyOptionalPatch()
 }
 
 
+%patch1000 -p1
+%patch1001 -p1
+%patch1002 -p1
+%patch1003 -p1
+%patch1004 -p1
 %patch1005 -p1
 %patch1006 -p1
+%patch1007 -p1
 %patch1008 -p1
 %patch1009 -p1
 %patch1010 -p1
 %patch1011 -p1
+%patch1012 -p1
+%patch1013 -p1
 %patch1014 -p1
+%patch1015 -p1
 %patch1016 -p1
 %patch1017 -p1
+%patch1018 -p1
+%patch1019 -p1
+%patch1020 -p1
+%patch1021 -p1
+%patch1022 -p1
+%patch1024 -p1
+%patch1026 -p1
+%patch1027 -p1
+%patch1028 -p1
+%patch1029 -p1
+%patch1030 -p1
+%patch1031 -p1
 %patch1032 -p1
+%patch1033 -p1
+%patch1034 -p1
+%patch1035 -p1
 %patch1036 -p1
 %patch1037 -p1
 %patch1038 -p1
@@ -446,9 +742,18 @@ ApplyOptionalPatch()
 %patch1050 -p1
 %patch1051 -p1
 %patch1052 -p1
+%patch1053 -p1
+%patch1054 -p1
+%patch1055 -p1
+%patch1056 -p1
+%patch1057 -p1
 %patch1058 -p1
 %patch1059 -p1
+%patch1060 -p1
+%patch1061 -p1
+%patch1062 -p1
 %patch1063 -p1
+%patch1064 -p1
 %patch1065 -p1
 %patch1066 -p1
 %patch1067 -p1
@@ -458,25 +763,41 @@ ApplyOptionalPatch()
 %patch1071 -p1
 %patch1072 -p1
 %patch1073 -p1
+%patch1074 -p1
+%patch1075 -p1
 %patch1076 -p1
 %patch1077 -p1
 %patch1078 -p1
 %patch1079 -p1
+%patch1080 -p1
 %patch1081 -p1
 %patch1082 -p1
 %patch1083 -p1
 %patch1084 -p1
 %patch1085 -p1
+%patch1086 -p1
+%patch1087 -p1
+%patch1088 -p1
+%patch1089 -p1
 %patch1090 -p1
 %patch1091 -p1
 %patch1092 -p1
 %patch1093 -p1
+%patch1094 -p1
+%patch1095 -p1
+%patch1096 -p1
+%patch1097 -p1
 %patch1098 -p1
 %patch1099 -p1
+%patch1100 -p1
 %patch1101 -p1
 %patch1102 -p1
+%patch1103 -p1
 %patch1104 -p1
+%patch1105 -p1
 %patch1106 -p1
+%patch1107 -p1
+%patch1108 -p1
 %patch1109 -p1
 %patch1110 -p1
 %patch1111 -p1
@@ -485,19 +806,37 @@ ApplyOptionalPatch()
 %patch1114 -p1
 %patch1115 -p1
 %patch1116 -p1
+%patch1117 -p1
 %patch1118 -p1
 %patch1119 -p1
+%patch1120 -p1
 %patch1121 -p1
 %patch1122 -p1
 %patch1123 -p1
 %patch1124 -p1
 %patch1125 -p1
+%patch1126 -p1
+%patch1127 -p1
+%patch1128 -p1
+%patch1129 -p1
+%patch1130 -p1
 %patch1131 -p1
+%patch1132 -p1
+%patch1133 -p1
+%patch1134 -p1
+%patch1135 -p1
 %patch1136 -p1
 %patch1137 -p1
+%patch1138 -p1
+%patch1139 -p1
+%patch1140 -p1
+%patch1141 -p1
 %patch1142 -p1
+%patch1143 -p1
+%patch1144 -p1
 %patch1145 -p1
 %patch1146 -p1
+%patch1147 -p1
 %patch1148 -p1
 %patch1149 -p1
 %patch1150 -p1
@@ -505,38 +844,62 @@ ApplyOptionalPatch()
 %patch1152 -p1
 %patch1153 -p1
 %patch1154 -p1
+%patch1155 -p1
+%patch1156 -p1
+%patch1157 -p1
 %patch1158 -p1
 %patch1159 -p1
 %patch1160 -p1
+%patch1161 -p1
 %patch1162 -p1
 %patch1163 -p1
 %patch1164 -p1
 %patch1165 -p1
+%patch1166 -p1
+%patch1167 -p1
+%patch1168 -p1
 %patch1169 -p1
 %patch1170 -p1
 %patch1171 -p1
 %patch1172 -p1
+%patch1173 -p1
+%patch1174 -p1
 %patch1175 -p1
 %patch1176 -p1
+%patch1177 -p1
 %patch1178 -p1
+%patch1179 -p1
 %patch1180 -p1
 %patch1181 -p1
 %patch1182 -p1
+%patch1183 -p1
+%patch1184 -p1
+%patch1185 -p1
 %patch1186 -p1
+%patch1187 -p1
 %patch1188 -p1
+%patch1189 -p1
+%patch1190 -p1
 %patch1191 -p1
 %patch1192 -p1
 %patch1193 -p1
 %patch1194 -p1
 %patch1195 -p1
+%patch1196 -p1
+%patch1197 -p1
 %patch1198 -p1
 %patch1199 -p1
+%patch1200 -p1
 %patch1201 -p1
 %patch1202 -p1
 %patch1203 -p1
 %patch1204 -p1
 %patch1205 -p1
+%patch1206 -p1
+%patch1207 -p1
 %patch1208 -p1
+%patch1209 -p1
+%patch1210 -p1
 %patch1211 -p1
 %patch1212 -p1
 %patch1213 -p1
@@ -579,12 +942,6 @@ ApplyOptionalPatch()
 %patch1250 -p1
 %patch1251 -p1
 %patch1252 -p1
-%patch1253 -p1
-%patch1254 -p1
-%patch1255 -p1
-%patch1256 -p1
-%patch1257 -p1
-%patch1258 -p1
 
 ApplyOptionalPatch qemu-kvm-test.patch
 
@@ -595,86 +952,74 @@ buildarch="%{kvm_target}-softmmu"
 extraldflags="-Wl,--build-id";
 buildldflags="VL_LDFLAGS=-Wl,--build-id"
 
+# QEMU already knows how to set _FORTIFY_SOURCE
+%global optflags %(echo %{optflags} | sed 's/-Wp,-D_FORTIFY_SOURCE=2//')
+
 %ifarch s390
     # drop -g flag to prevent memory exhaustion by linker
     %global optflags %(echo %{optflags} | sed 's/-g//')
     sed -i.debug 's/"-g $CFLAGS"/"$CFLAGS"/g' configure
 %endif
 
-./configure \
-        --prefix=%{_prefix} \
-        --libdir=%{_libdir} \
-        --sysconfdir=%{_sysconfdir} \
-        --interp-prefix=%{_prefix}/qemu-%%M \
-        --audio-drv-list=pa,alsa \
-        --with-confsuffix=/%{pkgname} \
-        --localstatedir=%{_localstatedir} \
-        --libexecdir=%{_libexecdir} \
-        --with-pkgversion=%{pkgname}-%{version}-%{release} \
-        --disable-strip \
-        --disable-qom-cast-debug \
-        --extra-ldflags="$extraldflags -pie -Wl,-z,relro -Wl,-z,now" \
-        --extra-cflags="%{optflags} -fPIE -DPIE" \
-        --enable-trace-backend=dtrace \
-        --enable-werror \
-        --disable-xen \
-        --disable-virtfs \
-        --enable-kvm \
-        --enable-libusb \
-%if 0%{have_spice}
-        --enable-spice \
-%else
-        --disable-spice \
-%endif
-%if 0%{have_seccomp}
-        --enable-seccomp \
-%else
-        --disable-seccomp \
-%endif
+cp %{SOURCE4} build_configure.sh
+./build_configure.sh  \
+  "%{_prefix}" \
+  "%{_libdir}" \
+  "%{_sysconfdir}" \
+  "%{_localstatedir}" \
+  "%{_libexecdir}" \
+  "qemu-ga" \
+  "%{kvm_target}" \
+  "%{name}-%{version}-%{release}" \
+  "%{optflags}" \
 %if 0%{have_fdt}
-        --enable-fdt \
+  enable \
 %else
-        --disable-fdt \
+  disable \
 %endif
-        --enable-docs \
-        --disable-sdl \
-        --disable-debug-tcg \
-        --disable-sparse \
-        --disable-brlapi \
-        --disable-bluez \
-        --disable-vde \
-        --disable-curses \
-        --disable-curl \
-        --enable-vnc-tls \
-        --enable-vnc-sasl \
-        --enable-linux-aio \
-        --enable-smartcard-nss \
-%if 0%{have_usbredir}
-        --enable-usb-redir \
-%else
-        --disable-usb-redir \
-%endif
-        --enable-vnc-png \
-        --disable-vnc-jpeg \
-        --enable-vnc-ws \
-        --enable-uuid \
-        --disable-vhost-scsi \
-        --enable-guest-agent \
-        --disable-tpm \
-        --enable-live-block-ops \
-        --enable-ceph-support \
-        --disable-live-block-migration \
 %if 0%{have_gluster}
-        --enable-glusterfs \
-        --block-drv-rw-whitelist=qcow2,raw,file,host_device,nbd,iscsi,gluster,rbd \
+  enable \
 %else
-        --disable-glusterfs \
-        --block-drv-rw-whitelist=qcow2,raw,file,host_device,nbd,iscsi,rbd \
+  disable \
 %endif
-        --block-drv-ro-whitelist=vmdk,vhdx,vpc,ssh \
-	--target-list= \
-        --cpu=%{kvm_target} \
-        "$@"
+  enable \
+%if 0%{have_numa}
+  enable \
+%else
+  disable \
+%endif
+%ifarch x86_64
+  enable \
+%else
+  disable \
+%endif
+%if 0%{have_librdma}
+  enable \
+%else
+  disable \
+%endif
+%if 0%{have_seccomp} 
+  enable \
+%else
+  disable \
+%endif
+%if 0%{have_spice}
+  enable \
+%else
+  disable \
+%endif
+%if 0%{have_usbredir}
+  enable \
+%else
+  disable \
+%endif
+%if 0%{have_tcmalloc}
+  enable \
+%else
+  disable \
+%endif
+  --target-list= \
+  --cpu="%{kvm_target}"
 
 echo "config-host.mak contents:"
 echo "==="
@@ -731,6 +1076,30 @@ install -c -m 0755  qemu-ga ${RPM_BUILD_ROOT}%{_bindir}/qemu-ga
 
 
 %changelog
+* Fri Sep 11 2015 Miroslav Rezanina <mrezanin@redhat.com> - 2.3.0-4.el7
+- qemuga-qga-fail-early-for-invalid-time.patch [bz#1224023]
+- Resolves: bz#1224023
+  (The hwclock and systemclock of guest should be ccoincident while set a invalid domtime with guest agent)
+
+* Tue Aug 25 2015 Miroslav Rezanina <mrezanin@redhat.com> - 2.3.0-3.el7
+- qemuga-Do-not-stop-qemu-guest-agent-service-on-target-switc.patch [bz#1160930]
+- Resolves: bz#1160930
+  (The guest agent service in rhel7 guest will be stopped after run the init command)
+
+* Mon Jul 13 2015 Miroslav Rezanina <mrezanin@redhat.com> - 2.3.0-2.el7
+- synchronized with qemu-kvm-rhev-2.3.0-9.el7
+- qemuga-Change-fsreeze-hook-default-location.patch [bz#1210707]
+- qemuga-qga-commands-posix-Fix-bug-in-guest-fstrim.patch [bz#1211973]
+- Resolves: bz#1210707
+  (The default path '/etc/qemu/fsfreeze-hook' for 'fsfreeze-hook' script doesn't exist)
+- Resolves: bz#1211973
+  ('guest-fstrim' failed for guest with os on spapr-vscsi disk)
+
+* Tue Apr 28 2015 Miroslav Rezanina <mrezanin@redhat.com> - 2.3.0-1.el7
+- Rebase to 2.3.0 [bz#1194152]
+- Resolves: bz#1194152
+  (Rebase to 2.3.0)
+
 * Tue Oct 21 2014 Miroslav Rezanina <mrezanin@redhat.com> - 2.1.0-4.el7
 - kvm-Mark-etc-sysconfig-qemu-ga-as-config-noreplace.patch [bz#1150924]
 - Resolves: bz#1150924

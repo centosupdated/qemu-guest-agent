@@ -1,4 +1,4 @@
-From 26cddb9446176f289b8448b61f5039b67ed88758 Mon Sep 17 00:00:00 2001
+From 3dc14c822f144c2996a0386af74074b1ac1b0a52 Mon Sep 17 00:00:00 2001
 From: Laszlo Ersek <lersek@redhat.com>
 Date: Thu, 21 Nov 2013 16:27:17 +0100
 Subject: introduce RFQDN_REDHAT (RHEL 6->7 fwd)
@@ -25,7 +25,7 @@ This forward ports the final effect of RHEL-6 commit
 Signed-off-by: Laszlo Ersek <lersek@redhat.com>
 
 diff --git a/include/monitor/monitor.h b/include/monitor/monitor.h
-index 3d6929d..c1522c0 100644
+index 1c06bed..93fc511 100644
 --- a/include/monitor/monitor.h
 +++ b/include/monitor/monitor.h
 @@ -19,6 +19,9 @@ extern Monitor *default_mon;

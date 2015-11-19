@@ -1,4 +1,4 @@
-From 73389ba0d6eabc68d6c6ac57a8ed55d7d0f855d9 Mon Sep 17 00:00:00 2001
+From c6c39a130786aa379a38b6f05dc51ddaf0829d2f Mon Sep 17 00:00:00 2001
 From: Andrew Jones <drjones@redhat.com>
 Date: Tue, 21 Jan 2014 10:46:52 +0100
 Subject: use recommended max vcpu count
@@ -24,10 +24,10 @@ This matches the limit tested by QE on RHEL6: 160.
 Signed-off-by: Andrew Jones <drjones@redhat.com>
 
 diff --git a/kvm-all.c b/kvm-all.c
-index 1402f4f..8f9bcb8 100644
+index dd44f8c..adf442d 100644
 --- a/kvm-all.c
 +++ b/kvm-all.c
-@@ -1444,6 +1444,9 @@ int kvm_init(MachineClass *mc)
+@@ -1509,6 +1509,9 @@ static int kvm_init(MachineState *ms)
      soft_vcpus_limit = kvm_recommended_vcpus(s);
      hard_vcpus_limit = kvm_max_vcpus(s);
  

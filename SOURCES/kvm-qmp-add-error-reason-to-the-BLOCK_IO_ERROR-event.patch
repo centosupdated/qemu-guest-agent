@@ -1,17 +1,17 @@
-From 1a2fe5a329ffe4b89dcd5c27c8f53ff87a28702b Mon Sep 17 00:00:00 2001
+From 235591e4c188d89ddcc4b95598414e7eba09635e Mon Sep 17 00:00:00 2001
 From: Luiz Capitulino <lcapitulino@redhat.com>
-Date: Wed, 9 Jul 2014 14:31:51 +0200
-Subject: qmp: add error reason to the BLOCK_IO_ERROR event
+Date: Fri, 1 May 2015 13:47:09 +0200
+Subject: [PATCH 002/217] qmp: add error reason to the BLOCK_IO_ERROR event
 
-Message-id: <1404916312-27953-3-git-send-email-lcapitulino@redhat.com>
-Patchwork-id: 59729
-O-Subject: [RHEV7.1 qemu-kvm-rhev PATCH 2/3] qmp: add error reason to the BLOCK_IO_ERROR event
-Bugzilla: 1116772
-RH-Acked-by: Paolo Bonzini <pbonzini@redhat.com>
+Message-id: <1430488030-11529-2-git-send-email-lcapitulino@redhat.com>
+Patchwork-id: 64969
+O-Subject: [RHEL7.2 qemu-kvm-rhev PATCH 1/2] qmp: add error reason to the BLOCK_IO_ERROR event
+Bugzilla: 1199174
+RH-Acked-by: Markus Armbruster <armbru@redhat.com>
+RH-Acked-by: Kevin Wolf <kwolf@redhat.com>
 RH-Acked-by: Eric Blake <eblake@redhat.com>
-RH-Acked-by: Laszlo Ersek <lersek@redhat.com>
 
-This commit forward ports the following RHEL-7.0 commit to RHEL-7.1:
+This commit forward ports the following RHEL-7.0 commit to RHEL-7.2:
 
   commit 771a3a333eb0c9299a69a78ddb9c4181850b827d
   Author: Laszlo Ersek <lersek@redhat.com>
@@ -29,16 +29,22 @@ and I don't think there's a requirement to have the extension
 in BLOCK_JOB_ERROR too. Let's not spread it.
 
 Signed-off-by: Luiz Capitulino <lcapitulino@redhat.com>
+Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
+---
+ block.c                 | 27 +++++++++++++++++++++++----
+ docs/qmp/qmp-events.txt |  9 ++++++++-
+ qapi/block-core.json    | 12 +++++++++++-
+ 3 files changed, 42 insertions(+), 6 deletions(-)
 
 diff --git a/block.c b/block.c
-index 8cf519b..aab65d9 100644
+index f2f8ae7..2193868 100644
 --- a/block.c
 +++ b/block.c
-@@ -3596,6 +3596,21 @@ BlockErrorAction bdrv_get_error_action(BlockDriverState *bs, bool is_read, int e
+@@ -3666,9 +3666,25 @@ BlockErrorAction bdrv_get_error_action(BlockDriverState *bs, bool is_read, int e
      }
  }
  
-+/* https://bugzilla.redhat.com/show_bug.cgi?id=1116772 */
++/* https://bugzilla.redhat.com/show_bug.cgi?id=1199174 */
 +static RHEL7BlockErrorReason get_rhel7_error_reason(int error)
 +{
 +	switch (error) {
@@ -53,10 +59,24 @@ index 8cf519b..aab65d9 100644
 +    }
 +}
 +
+ static void send_qmp_error_event(BlockDriverState *bs,
+                                  BlockErrorAction action,
+-                                 bool is_read, int error)
++                                 bool is_read, int error,
++                                 RHEL7BlockErrorReason res)
+ {
+     IoOperationType optype;
+ 
+@@ -3676,7 +3692,7 @@ static void send_qmp_error_event(BlockDriverState *bs,
+     qapi_event_send_block_io_error(bdrv_get_device_name(bs), optype, action,
+                                    bdrv_iostatus_is_enabled(bs),
+                                    error == ENOSPC, strerror(error),
+-                                   &error_abort);
++                                   res, &error_abort);
+ }
+ 
  /* This is done by device models because, while the block layer knows
-  * about the error, it does not know whether an operation comes from
-  * the device or the block layer (from a job, for example).
-@@ -3603,7 +3618,10 @@ BlockErrorAction bdrv_get_error_action(BlockDriverState *bs, bool is_read, int e
+@@ -3686,7 +3702,10 @@ static void send_qmp_error_event(BlockDriverState *bs,
  void bdrv_error_action(BlockDriverState *bs, BlockErrorAction action,
                         bool is_read, int error)
  {
@@ -67,19 +87,16 @@ index 8cf519b..aab65d9 100644
  
      if (action == BLOCK_ERROR_ACTION_STOP) {
          /* First set the iostatus, so that "info block" returns an iostatus
-@@ -3624,13 +3642,13 @@ void bdrv_error_action(BlockDriverState *bs, BlockErrorAction action,
-         qapi_event_send_block_io_error(bdrv_get_device_name(bs),
-                                        is_read ? IO_OPERATION_TYPE_READ :
-                                        IO_OPERATION_TYPE_WRITE,
--                                       action, &error_abort);
-+                                       action, res, &error_abort);
+@@ -3704,10 +3723,10 @@ void bdrv_error_action(BlockDriverState *bs, BlockErrorAction action,
+          * also ensures that the STOP/RESUME pair of events is emitted.
+          */
+         qemu_system_vmstop_request_prepare();
+-        send_qmp_error_event(bs, action, is_read, error);
++        send_qmp_error_event(bs, action, is_read, error, res);
          qemu_system_vmstop_request(RUN_STATE_IO_ERROR);
      } else {
-         qapi_event_send_block_io_error(bdrv_get_device_name(bs),
-                                        is_read ? IO_OPERATION_TYPE_READ :
-                                        IO_OPERATION_TYPE_WRITE,
--                                       action, &error_abort);
-+                                       action, res, &error_abort);
+-        send_qmp_error_event(bs, action, is_read, error);
++        send_qmp_error_event(bs, action, is_read, error, res);
      }
  }
  
@@ -110,39 +127,42 @@ index d759d19..40c2917 100644
  
  Note: If action is "stop", a STOP event will eventually follow the
 diff --git a/qapi/block-core.json b/qapi/block-core.json
-index e378653..404059b 100644
+index 7873084..8796eaf 100644
 --- a/qapi/block-core.json
 +++ b/qapi/block-core.json
-@@ -1496,6 +1496,13 @@
- { 'enum': 'BlockErrorAction',
-   'data': [ 'ignore', 'report', 'stop' ] }
+@@ -1780,6 +1780,14 @@
+             'fatal'  : 'bool' } }
  
-+##
+ ##
 +# @RHEL7BlockErrorReason
 +#
 +# Block I/O error reason
 +##
 +{ 'enum': 'RHEL7BlockErrorReason',
 +  'data': [ 'enospc', 'eperm', 'eio', 'eother' ] }
- 
- ##
- # @BLOCK_IMAGE_CORRUPTED
-@@ -1533,6 +1540,8 @@
++
++##
+ # @BLOCK_IO_ERROR
  #
- # @action: action that has been taken
+ # Emitted when a disk I/O error occurs
+@@ -1799,6 +1807,8 @@
+ #          (This field is a debugging aid for humans, it should not
+ #           be parsed by applications) (since: 2.2)
  #
 +# @__com.redhat_reason: error reason (RHEL7 vendor extension)
 +#
  # Note: If action is "stop", a STOP event will eventually follow the
  # BLOCK_IO_ERROR event
  #
-@@ -1540,7 +1549,8 @@
- ##
+@@ -1807,7 +1817,7 @@
  { 'event': 'BLOCK_IO_ERROR',
    'data': { 'device': 'str', 'operation': 'IoOperationType',
--            'action': 'BlockErrorAction' } }
-+            'action': 'BlockErrorAction',
-+            '__com.redhat_reason': 'RHEL7BlockErrorReason' } }
+             'action': 'BlockErrorAction', '*nospace': 'bool',
+-            'reason': 'str' } }
++            'reason': 'str', '__com.redhat_reason': 'RHEL7BlockErrorReason' } }
  
  ##
  # @BLOCK_JOB_COMPLETED
+-- 
+1.8.3.1
+

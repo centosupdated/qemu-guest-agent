@@ -1,4 +1,4 @@
-From 89f7ec0b3b8e59cf2e168d49b95698ae93a1fce4 Mon Sep 17 00:00:00 2001
+From f720c153e1393571ade56ba36fcf96176099f18f Mon Sep 17 00:00:00 2001
 From: Luiz Capitulino <lcapitulino@redhat.com>
 Date: Wed, 9 Jul 2014 14:31:50 +0200
 Subject: scripts: qapi-event.py: support vendor extension
@@ -58,7 +58,7 @@ index 601e307..485694b 100644
                           name = argname)
  
 diff --git a/scripts/qapi.py b/scripts/qapi.py
-index f2c6d1f..ddab14d 100644
+index 77d46aa..bfc1aaf 100644
 --- a/scripts/qapi.py
 +++ b/scripts/qapi.py
 @@ -434,6 +434,10 @@ def c_var(name, protect=True):

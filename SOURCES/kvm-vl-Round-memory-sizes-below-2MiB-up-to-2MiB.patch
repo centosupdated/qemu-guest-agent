@@ -1,4 +1,4 @@
-From 529f533c61f49bdbdb72faf836cf94b717555c45 Mon Sep 17 00:00:00 2001
+From 0fd67818527881ce8ec6ee9c3952386c166f91ad Mon Sep 17 00:00:00 2001
 From: Markus Armbruster <armbru@redhat.com>
 Date: Mon, 7 Jul 2014 10:28:38 +0200
 Subject: vl: Round memory sizes below 2MiB up to 2MiB
@@ -26,14 +26,14 @@ Not wanted upstream.
 Signed-off-by: Markus Armbruster <armbru@redhat.com>
 
 diff --git a/vl.c b/vl.c
-index ab69cdc..d225b8f 100644
+index 29c9373..30631ac 100644
 --- a/vl.c
 +++ b/vl.c
-@@ -3330,6 +3330,7 @@ int main(int argc, char **argv, char **envp)
-                 }
+@@ -2689,6 +2689,7 @@ static void set_memory_options(uint64_t *ram_slots, ram_addr_t *maxram_size)
+     }
  
-                 sz = QEMU_ALIGN_UP(sz, 8192);
-+                sz = MAX(sz, 2 * 1024 * 1024);
-                 ram_size = sz;
-                 if (ram_size != sz) {
-                     error_report("ram size too large");
+     sz = QEMU_ALIGN_UP(sz, 8192);
++    sz = MAX(sz, 2 * 1024 * 1024);
+     ram_size = sz;
+     if (ram_size != sz) {
+         error_report("ram size too large");

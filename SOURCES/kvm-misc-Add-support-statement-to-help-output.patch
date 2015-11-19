@@ -1,4 +1,4 @@
-From 4d35b16fe25828f252d515a6842f18d8ce07c62d Mon Sep 17 00:00:00 2001
+From 104f48eb1635e6883489d1f9287bf4ad9041615d Mon Sep 17 00:00:00 2001
 From: Eduardo Habkost <ehabkost@redhat.com>
 Date: Wed, 4 Dec 2013 18:53:17 +0100
 Subject: Add support statement to -help output
@@ -21,10 +21,10 @@ as unsupported by Red Hat, and advising users to use libvirt instead.
 Signed-off-by: Eduardo Habkost <ehabkost@redhat.com>
 
 diff --git a/vl.c b/vl.c
-index 0142b26..ab69cdc 100644
+index 3d72d21..29c9373 100644
 --- a/vl.c
 +++ b/vl.c
-@@ -2019,9 +2019,17 @@ static void version(void)
+@@ -1807,9 +1807,17 @@ static void version(void)
      printf("QEMU emulator version " QEMU_VERSION QEMU_PKGVERSION ", Copyright (c) 2003-2008 Fabrice Bellard\n");
  }
  
@@ -42,7 +42,7 @@ index 0142b26..ab69cdc 100644
      printf("usage: %s [options] [disk_image]\n\n"
             "'disk_image' is a raw hard disk image for IDE hard disk 0\n\n",
              error_get_progname());
-@@ -2036,6 +2044,7 @@ static void help(int exitcode)
+@@ -1824,6 +1832,7 @@ static void help(int exitcode)
             "\n"
             "When using -nographic, press 'ctrl-a h' to get some help.\n");
  

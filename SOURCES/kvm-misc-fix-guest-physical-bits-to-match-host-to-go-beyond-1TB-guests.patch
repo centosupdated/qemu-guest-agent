@@ -1,4 +1,4 @@
-From d3f90742bc47fbf2480683d0b8db3711816be88c Mon Sep 17 00:00:00 2001
+From 9eb06ddea87c33163d1c60612652d280f4eb174a Mon Sep 17 00:00:00 2001
 From: Andrea Arcangeli <aarcange@redhat.com>
 Date: Wed, 12 Feb 2014 13:30:18 +0100
 Subject: fix guest physical bits to match host, to go beyond 1TB guests
@@ -31,10 +31,10 @@ Signed-off-by: Andrea Arcangeli <aarcange@redhat.com>
 Reported-by: Chegu Vinod <chegu_vinod@hp.com>
 
 diff --git a/target-i386/cpu.c b/target-i386/cpu.c
-index ad01183..65ebbaf 100644
+index af2bf48..8b3476c 100644
 --- a/target-i386/cpu.c
 +++ b/target-i386/cpu.c
-@@ -2473,8 +2473,13 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
+@@ -2594,8 +2594,13 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
  /* XXX: This value must match the one used in the MMU code. */
          if (env->features[FEAT_8000_0001_EDX] & CPUID_EXT2_LM) {
              /* 64 bit processor */

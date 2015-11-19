@@ -1,4 +1,4 @@
-From 1db4e1e18919e91aedd91d3f22eb8e24f5e9ed34 Mon Sep 17 00:00:00 2001
+From 9a725e799990a69c669f7f2a75f105afa679198b Mon Sep 17 00:00:00 2001
 From: Markus Armbruster <armbru@redhat.com>
 Date: Tue, 17 Dec 2013 06:46:38 +0100
 Subject: QMP: Document throttling parameters of __com.redhat_drive_add
@@ -23,7 +23,7 @@ qmp-commands.hx.  Update it, so that qmp-commands.txt is complete.
 Signed-off-by: Markus Armbruster <armbru@redhat.com>
 
 diff --git a/qmp-commands.hx b/qmp-commands.hx
-index b6080d5..5312447 100644
+index 6d47a99..a40dd7d 100644
 --- a/qmp-commands.hx
 +++ b/qmp-commands.hx
 @@ -137,6 +137,12 @@ Arguments:

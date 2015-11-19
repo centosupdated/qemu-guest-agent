@@ -1,4 +1,4 @@
-From 8b8ea5c880eb762b8ecbcb3ad1b855282c70b61b Mon Sep 17 00:00:00 2001
+From 3454f69322f50d9301c7693ece2927bda2002ca4 Mon Sep 17 00:00:00 2001
 From: Markus Armbruster <armbru@redhat.com>
 Date: Tue, 17 Dec 2013 06:46:37 +0100
 Subject: HMP: Forward-port __com.redhat_drive_add from RHEL-6
@@ -17,10 +17,10 @@ From: Markus Armbruster <armbru@redhat.com>
 Signed-off-by: Markus Armbruster <armbru@redhat.com>
 
 diff --git a/blockdev.c b/blockdev.c
-index eeecdf8..f9db328 100644
+index fbb3a79..8347e30 100644
 --- a/blockdev.c
 +++ b/blockdev.c
-@@ -2673,3 +2673,17 @@ QemuOptsList qemu_drive_opts = {
+@@ -3040,3 +3040,17 @@ QemuOptsList qemu_drive_opts = {
          { /* end of list */ }
      },
  };
@@ -39,14 +39,13 @@ index eeecdf8..f9db328 100644
 +    }
 +};
 diff --git a/hmp-commands.hx b/hmp-commands.hx
-index 71f19fb..0931bba 100644
+index 637e133..5224b6b 100644
 --- a/hmp-commands.hx
 +++ b/hmp-commands.hx
-@@ -1160,6 +1160,21 @@ STEXI
- Add drive to PCI storage controller.
+@@ -1167,6 +1167,27 @@ Add drive to PCI storage controller.
  ETEXI
  
-+    {
+     {
 +        .name       = RFQDN_REDHAT "drive_add",
 +        .args_type  = "simple-drive:O",
 +        .params     = "id=name,[file=file][,format=f][,media=d]...",
@@ -61,14 +60,21 @@ index 71f19fb..0931bba 100644
 +Create a drive similar to -device if=none.
 +ETEXI
 +
- #if defined(CONFIG_PCI_HOTPLUG_OLD) && 0 /* Disabled for Red Hat Enterprise Linux */
-     {
-         .name       = "pci_add",
++STEXI
++@item pci_del
++@findex pci_del
++Hot remove PCI device.
++ETEXI
++
++    {
+         .name       = "pcie_aer_inject_error",
+         .args_type  = "advisory_non_fatal:-a,correctable:-c,"
+ 	              "id:s,error_status:s,"
 diff --git a/include/sysemu/sysemu.h b/include/sysemu/sysemu.h
-index d8539fd..4faa8af 100644
+index ddfaf28..f5e9141 100644
 --- a/include/sysemu/sysemu.h
 +++ b/include/sysemu/sysemu.h
-@@ -220,6 +220,7 @@ bool usb_enabled(bool default_usb);
+@@ -209,6 +209,7 @@ bool usb_enabled(void);
  extern QemuOptsList qemu_legacy_drive_opts;
  extern QemuOptsList qemu_common_drive_opts;
  extern QemuOptsList qemu_drive_opts;
@@ -76,11 +82,24 @@ index d8539fd..4faa8af 100644
  extern QemuOptsList qemu_chardev_opts;
  extern QemuOptsList qemu_device_opts;
  extern QemuOptsList qemu_netdev_opts;
+diff --git a/util/qemu-config.c b/util/qemu-config.c
+index 2d32ce7..300dae9 100644
+--- a/util/qemu-config.c
++++ b/util/qemu-config.c
+@@ -8,7 +8,7 @@
+ #include "qmp-commands.h"
+ #include "hw/i386/pc.h"
+ 
+-static QemuOptsList *vm_config_groups[32];
++static QemuOptsList *vm_config_groups[48];
+ static QemuOptsList *drive_config_groups[4];
+ 
+ static QemuOptsList *find_list(QemuOptsList **lists, const char *group,
 diff --git a/vl.c b/vl.c
-index 4c1c3d4..0142b26 100644
+index f86d8fe..3d72d21 100644
 --- a/vl.c
 +++ b/vl.c
-@@ -2958,6 +2958,7 @@ int main(int argc, char **argv, char **envp)
+@@ -2783,6 +2783,7 @@ int main(int argc, char **argv, char **envp)
      qemu_add_drive_opts(&qemu_legacy_drive_opts);
      qemu_add_drive_opts(&qemu_common_drive_opts);
      qemu_add_drive_opts(&qemu_drive_opts);

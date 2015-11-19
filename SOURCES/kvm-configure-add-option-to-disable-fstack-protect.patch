@@ -1,4 +1,4 @@
-From 900efdc0cc7ad11ae2ab4c47bd9503bf4ddfe3f1 Mon Sep 17 00:00:00 2001
+From 4d3e13ce3849bc1c5e9ce3b4ab6f40f0b37f2bfe Mon Sep 17 00:00:00 2001
 From: Miroslav Rezanina <mrezanin@redhat.com>
 Date: Wed, 5 Feb 2014 15:02:19 +0100
 Subject: configure: add option to disable -fstack-protect
@@ -64,10 +64,10 @@ Reviewed-by: Stefan Weil <address@hidden>
 Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
 
 diff --git a/configure b/configure
-index c104d53..e43cf86 100755
+index 3cb1298..bebae4c 100755
 --- a/configure
 +++ b/configure
-@@ -1276,6 +1276,7 @@ Advanced options (experts only):
+@@ -1281,6 +1281,7 @@ Advanced options (experts only):
    --disable-strip          disable stripping binaries
    --disable-werror         disable compilation abort on warning
    --disable-stack-protector disable compiler-provided stack protection

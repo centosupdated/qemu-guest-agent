@@ -1,4 +1,4 @@
-From cc6cd369c60667753e3bff897d33961a1beaf220 Mon Sep 17 00:00:00 2001
+From 99543ca6a3c2f78e84c3c74addde3c7bfa89b1f7 Mon Sep 17 00:00:00 2001
 From: Markus Armbruster <armbru@redhat.com>
 Date: Wed, 5 Mar 2014 17:32:58 +0100
 Subject: QMP: Relax __com.redhat_drive_add parameter checking
@@ -35,7 +35,7 @@ drive_init() parameters that are already filtered out on RHEL-6.
 Signed-off-by: Markus Armbruster <armbru@redhat.com>
 
 diff --git a/device-hotplug.c b/device-hotplug.c
-index 74cc578..169607a 100644
+index 7d4dc92..c11eac8 100644
 --- a/device-hotplug.c
 +++ b/device-hotplug.c
 @@ -82,13 +82,8 @@ err:

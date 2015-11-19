@@ -1,4 +1,4 @@
-From ae2772a4a070c29d05b872e39809760f404ba439 Mon Sep 17 00:00:00 2001
+From 12f78e5b82f76e18700bfc85d8d4d30345d88690 Mon Sep 17 00:00:00 2001
 From: Bandan Das <bsd@redhat.com>
 Date: Tue, 3 Dec 2013 20:05:12 +0100
 Subject: pci-assign: cap number of devices that can be assigned
@@ -20,7 +20,7 @@ RHEL 6, RHEL 5 too has a static limit of 8 assigned devices.
 Signed-off-by: Bandan Das <bsd@redhat.com>
 
 diff --git a/hw/i386/kvm/pci-assign.c b/hw/i386/kvm/pci-assign.c
-index de33657..befe763 100644
+index 9db7c77..bdeb0c3 100644
 --- a/hw/i386/kvm/pci-assign.c
 +++ b/hw/i386/kvm/pci-assign.c
 @@ -139,8 +139,12 @@ typedef struct AssignedDevice {
@@ -36,8 +36,8 @@ index de33657..befe763 100644
  static void assigned_dev_update_irq_routing(PCIDevice *dev);
  
  static void assigned_dev_load_option_rom(AssignedDevice *dev);
-@@ -1752,8 +1756,9 @@ static void reset_assigned_device(DeviceState *dev)
- static int assigned_initfn(struct PCIDevice *pci_dev)
+@@ -1741,8 +1745,9 @@ static void reset_assigned_device(DeviceState *dev)
+ static void assigned_realize(struct PCIDevice *pci_dev, Error **errp)
  {
      AssignedDevice *dev = DO_UPCAST(AssignedDevice, dev, pci_dev);
 +    AssignedDevice *adev;
@@ -47,7 +47,7 @@ index de33657..befe763 100644
      Error *local_err = NULL;
  
      if (!kvm_enabled()) {
-@@ -1761,6 +1766,16 @@ static int assigned_initfn(struct PCIDevice *pci_dev)
+@@ -1750,6 +1755,16 @@ static void assigned_realize(struct PCIDevice *pci_dev, Error **errp)
          goto exit_with_error;
      }
  
@@ -64,15 +64,15 @@ index de33657..befe763 100644
      if (!dev->host.domain && !dev->host.bus && !dev->host.slot &&
          !dev->host.function) {
          error_setg(&local_err, "no host device specified");
-@@ -1830,6 +1845,7 @@ static int assigned_initfn(struct PCIDevice *pci_dev)
+@@ -1819,6 +1834,7 @@ static void assigned_realize(struct PCIDevice *pci_dev, Error **errp)
          goto assigned_out;
      }
  
 +    QLIST_INSERT_HEAD(&devs, dev, next);
      assigned_dev_load_option_rom(dev);
  
-     add_boot_device_path(dev->bootindex, &pci_dev->qdev, NULL);
-@@ -1853,6 +1869,7 @@ static void assigned_exitfn(struct PCIDevice *pci_dev)
+     return;
+@@ -1838,6 +1854,7 @@ static void assigned_exitfn(struct PCIDevice *pci_dev)
  {
      AssignedDevice *dev = DO_UPCAST(AssignedDevice, dev, pci_dev);
  
