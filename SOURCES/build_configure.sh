@@ -77,14 +77,12 @@ fi
     --enable-libusb \
     --disable-bzip2 \
     --enable-linux-aio \
-    --disable-live-block-migration \
     --enable-lzo \
-    --enable-opengl \
+    --disable-opengl \
     --enable-pie \
     --disable-qom-cast-debug \
-    --enable-quorum \
     --disable-sdl \
-    --enable-smartcard-nss \
+    --enable-smartcard \
     --enable-snappy \
     --disable-sparse \
     --disable-strip \
@@ -96,11 +94,9 @@ fi
     --disable-vhost-scsi \
     --disable-virtfs \
     --disable-vnc-jpeg \
+    --disable-vte \
     --enable-vnc-png \
     --enable-vnc-sasl \
-    --enable-vnc-tls \
-    --enable-vnc-ws \
-    --disable-vte \
     --enable-werror \
     --disable-xen \
     --disable-xfsctl \
