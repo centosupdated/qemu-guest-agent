@@ -15,7 +15,7 @@
     %global have_usbredir 0
 %endif
 
-%ifarch s390 s390x
+%ifarch s390 s390x %{arm}
     %global have_librdma 0
     %global have_numa 0
     %global have_tcmalloc 0
@@ -46,6 +46,10 @@
 %endif
 %ifarch aarch64
     %global kvm_target    aarch64
+    %global have_fdt     1
+%endif
+%ifarch %{arm}
+    %global kvm_target    arm
     %global have_fdt     1
 %endif
 
@@ -259,6 +263,9 @@ install -m 0644  qemu-ga.8 ${RPM_BUILD_ROOT}%{_mandir}/man8/
 
 
 %changelog
+* Thu May 16 2019 Johnny Hughes <johnny@centos.org>
+- Build on armhfp
+
 * Tue Jul 24 2018 Miroslav Rezanina <mrezanin@redhat.com> - 2.12.0-2.el7
 - qemuga-qemu-ga-make-get-fsinfo-work-over-pci-bridges.patch [bz#1567041]
 - qemuga-qga-fix-driver-leak-in-guest-get-fsinfo.patch [bz#1567041]
