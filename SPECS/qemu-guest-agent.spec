@@ -15,7 +15,7 @@
     %global have_usbredir 0
 %endif
 
-%ifarch s390 s390x
+%ifarch s390 s390x %{arm}
     %global have_librdma 0
     %global have_numa 0
     %global have_tcmalloc 0
@@ -46,6 +46,10 @@
 %endif
 %ifarch aarch64
     %global kvm_target    aarch64
+    %global have_fdt     1
+%endif
+%ifarch %{arm}
+    %global kvm_target    arm
     %global have_fdt     1
 %endif
 
